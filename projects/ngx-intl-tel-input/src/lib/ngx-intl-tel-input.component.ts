@@ -189,8 +189,8 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
         return;
       }
       const active = this.options().find((o) => o.id() === activeId);
-      if (active && typeof active.element.scrollIntoView === 'function') {
-        active.element.scrollIntoView({ block: 'nearest' });
+      if (active) {
+        this.scrollOptionIntoList(active.element);
       }
     });
   }
@@ -364,6 +364,11 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
+  public onSearchModelChange(value: string): void {
+    this.countrySearchText = value;
+    this.searchCountry();
+  }
+
   public onSearchInput(event: Event): void {
     event.stopPropagation();
   }
@@ -475,6 +480,20 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
     if (this.removeDocumentClickListener) {
       this.removeDocumentClickListener();
       this.removeDocumentClickListener = null;
+    }
+  }
+
+  private scrollOptionIntoList(itemEl: HTMLElement): void {
+    const listEl = this.countryList?.nativeElement as HTMLElement | undefined;
+    if (!listEl) {
+      return;
+    }
+    const itemTop = itemEl.offsetTop;
+    const itemBottom = itemTop + itemEl.offsetHeight;
+    if (itemTop < listEl.scrollTop) {
+      listEl.scrollTop = itemTop;
+    } else if (itemBottom > listEl.scrollTop + listEl.clientHeight) {
+      listEl.scrollTop = itemBottom - listEl.clientHeight;
     }
   }
 

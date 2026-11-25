@@ -40,7 +40,8 @@
               #searchInput
               id="country-search-box"
               ngComboboxInput
-              [(ngModel)]="countrySearchText"
+              [ngModel]="countrySearchText"
+              (ngModelChange)="onSearchModelChange($event)"
               (input)="onSearchInput($event)"
               (keyup)="onSearchKeyup($event)"
               (keydown.enter)="onSearchEnter($event)"

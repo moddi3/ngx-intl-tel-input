@@ -715,6 +715,20 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
       expect(document.activeElement).toBe(searchInput);
       expect(searchInput.getAttribute('aria-activedescendant')).toBe('iti-0__item-jp');
 
+      // Typing into search input updates aria-activedescendant via ngModelChange
+      searchInput.value = 'Germ';
+      searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      tick(10);
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(searchInput);
+      expect(searchInput.getAttribute('aria-activedescendant')).toBe('iti-0__item-de');
+
+      // ArrowDown from searched match moves to next option (Japan)
+      dispatchKey(searchInput, 'ArrowDown');
+      expect(document.activeElement).toBe(searchInput);
+      expect(searchInput.getAttribute('aria-activedescendant')).toBe('iti-0__item-jp');
+
       const focusSpy = spyOn(getTelInput(), 'focus');
       dispatchKey(searchInput, 'Enter');
 
