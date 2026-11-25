@@ -12,7 +12,7 @@ import { NgxIntlTelInputComponent } from './ngx-intl-tel-input.component';
 import { NgxIntlTelInputModule } from './ngx-intl-tel-input.module';
 
 @Component({
-  template: `
+    template: `
     <form [formGroup]="form">
       <ngx-intl-tel-input
         formControlName="phone"
@@ -37,6 +37,7 @@ import { NgxIntlTelInputModule } from './ngx-intl-tel-input.module';
       ></ngx-intl-tel-input>
     </form>
   `,
+    standalone: false
 })
 class TestHostComponent {
   @ViewChild(NgxIntlTelInputComponent) telInput!: NgxIntlTelInputComponent;
