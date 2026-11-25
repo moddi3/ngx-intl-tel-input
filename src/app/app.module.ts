@@ -2,7 +2,7 @@ import { NgModule } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BrowserModule } from '@angular/platform-browser';
 
-import { NgxIntlTelInputModule } from 'projects/ngx-intl-tel-input/src/lib/ngx-intl-tel-input.module';
+import { NgxIntlTelInputModule } from '../../projects/ngx-intl-tel-input/src/lib/ngx-intl-tel-input.module';
 
 import { AppComponent } from './app.component';
 

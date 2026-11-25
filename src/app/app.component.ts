@@ -1,14 +1,15 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
-import { CountryISO } from 'projects/ngx-intl-tel-input/src/lib/enums/country-iso.enum';
-import { PhoneNumberFormat } from 'projects/ngx-intl-tel-input/src/public_api';
-import { SearchCountryField } from 'projects/ngx-intl-tel-input/src/lib/enums/search-country-field.enum';
+import { CountryISO } from '../../projects/ngx-intl-tel-input/src/lib/enums/country-iso.enum';
+import { PhoneNumberFormat } from '../../projects/ngx-intl-tel-input/src/public_api';
+import { SearchCountryField } from '../../projects/ngx-intl-tel-input/src/lib/enums/search-country-field.enum';
 
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AppComponent {

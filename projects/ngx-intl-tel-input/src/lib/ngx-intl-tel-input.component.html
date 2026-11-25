@@ -41,6 +41,7 @@
               id="country-search-box"
               ngComboboxInput
               [ngModel]="countrySearchText"
+              [ngModelOptions]="{ standalone: true }"
               (ngModelChange)="onSearchModelChange($event)"
               (input)="onSearchInput($event)"
               (keyup)="onSearchKeyup($event)"
@@ -162,6 +163,7 @@
     (blur)="onTouched()"
     (keypress)="onInputKeyPress($event)"
     [(ngModel)]="phoneNumber"
+    [ngModelOptions]="{ standalone: true }"
     (ngModelChange)="onPhoneNumberChange()"
     [disabled]="disabled"
     [placeholder]="resolvePlaceholder()"

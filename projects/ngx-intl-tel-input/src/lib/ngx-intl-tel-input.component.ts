@@ -19,6 +19,7 @@ import {
   ViewChild,
   viewChild,
   viewChildren,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { FormsModule, NG_VALIDATORS, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Combobox, ComboboxInput } from '@angular/aria/combobox';
@@ -55,6 +56,7 @@ const SEARCH_NAVIGATION_KEYS = new Set([
   templateUrl: './ngx-intl-tel-input.component.html',
   styleUrls: ['./ngx-intl-tel-input.component.css'],
   imports: [NgClass, FormsModule, Combobox, ComboboxInput, Listbox, Option],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     CountryCode,
     {

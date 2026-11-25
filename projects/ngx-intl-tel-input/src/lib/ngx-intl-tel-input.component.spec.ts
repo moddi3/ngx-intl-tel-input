@@ -1,4 +1,4 @@
-import { Component, PLATFORM_ID, provideZoneChangeDetection, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, provideZoneChangeDetection, ViewChild } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick, waitForAsync } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -36,6 +36,7 @@ import { NgxIntlTelInputModule } from './ngx-intl-tel-input.module';
       ></ngx-intl-tel-input>
     </form>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 class TestHostComponent {
@@ -775,6 +776,7 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
   standalone: true,
   imports: [NgxIntlTelInputComponent],
   template: `<ngx-intl-tel-input [selectedCountryISO]="iso"></ngx-intl-tel-input>`,
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 class StandaloneHostComponent {
   iso = CountryISO.Germany;
