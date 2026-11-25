@@ -1,6 +1,6 @@
 {
 	"name": "@moddi3/ngx-intl-tel-input",
-	"version": "3.3.7",
+	"version": "22.0.0",
 	"peerDependencies": {
 		"@angular/aria": "~22.2.0",
 		"@angular/common": "^22.0.0",
