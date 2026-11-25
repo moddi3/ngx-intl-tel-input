@@ -113,12 +113,12 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges {
   disabled = false;
   countrySearchText = '';
 
-  readonly isOpen = signal(false);
-  readonly dropdownId = `iti-country-dropdown-${nextInstanceId++}`;
-  readonly listboxId = `${this.dropdownId}-list`;
+  protected readonly isOpen = signal(false);
+  protected readonly dropdownId = `iti-country-dropdown-${nextInstanceId++}`;
+  protected readonly listboxId = `${this.dropdownId}-list`;
   /** Rows of the open list and the listbox value; both are rebuilt on every open. */
-  countryOptions: CountryOption[] = [];
-  selectedOptionIds: string[] = [];
+  protected countryOptions: CountryOption[] = [];
+  protected selectedOptionIds: string[] = [];
   private openedWithIds: string[] = [];
 
   @ViewChild('countryList') countryList: ElementRef;
@@ -164,11 +164,11 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges {
     });
   }
 
-  get hasSearch(): boolean {
+  protected get hasSearch(): boolean {
     return Boolean(this.searchCountryFlag && this.searchCountryField);
   }
 
-  get toggleAriaLabel(): string {
+  protected get toggleAriaLabel(): string {
     if (this.selectedCountry?.name) {
       return `${this.selectedCountry.name} (+${this.selectedCountry.dialCode})`;
     }
@@ -233,7 +233,7 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges {
   }
 
   /** Single entry point for the open state: Aria's `expanded`, the search-mode toggle and Esc all land here. */
-  setOpen(open: boolean): void {
+  protected setOpen(open: boolean): void {
     if (open === this.isOpen() || (open && this.disabled)) {
       return;
     }
@@ -262,14 +262,14 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges {
   }
 
   /** Search mode only: the toggle is a plain button that opens the dialog holding the search combobox. */
-  public onToggleKeydown(event: KeyboardEvent): void {
+  protected onToggleKeydown(event: KeyboardEvent): void {
     if (['Enter', ' ', 'ArrowDown'].includes(event.key)) {
       event.preventDefault();
       this.setOpen(true);
     }
   }
 
-  public closeDropdown(returnFocus: boolean): void {
+  protected closeDropdown(returnFocus: boolean): void {
     this.setOpen(false);
     if (returnFocus) {
       this.toggleEl()?.nativeElement.focus();
@@ -277,7 +277,7 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges {
   }
 
   /** Search mode only: Aria keeps an always-expanded combobox open, so focus leaving the picker closes it. */
-  public onFlagContainerFocusOut(event: FocusEvent): void {
+  protected onFlagContainerFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
     if (this.hasSearch && !this.flagContainerEl().nativeElement.contains(next)) {
       this.setOpen(false);
@@ -289,7 +289,7 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges {
    * activated (Space went to type-ahead, or the click missed the options). An empty value means the
    * selected row was activated again, which keeps that country.
    */
-  public commitSelection(): void {
+  protected commitSelection(): void {
     if (this.selectedOptionIds === this.openedWithIds) {
       return;
     }
@@ -301,7 +301,7 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges {
     }
   }
 
-  public onSearchChange(text: string): void {
+  protected onSearchChange(text: string): void {
     this.countrySearchText = text;
     this.searchCountry();
   }
