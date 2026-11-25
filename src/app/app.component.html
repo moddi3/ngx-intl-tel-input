@@ -3,21 +3,37 @@
 	<h1>Test International Telephone Input Form</h1>
 	<br>
 	<div class="wrapper">
-		<button (click)="changePreferredCountries()">Change Preferred Countries</button>
+		<button id="btn-change-preferred" (click)="changePreferredCountries()">Change Preferred Countries</button>
 	</div>
 	<div class="wrapper">
-		<input type="checkbox"
+		<input id="chk-separate-dial" type="checkbox"
 			[(ngModel)]="separateDialCode">
-		<label>&nbsp;Separate Dial Code?</label>
+		<label for="chk-separate-dial">&nbsp;Separate Dial Code?</label>
+	</div>
+	<div class="wrapper">
+		<input id="chk-search-country" type="checkbox"
+			[(ngModel)]="searchCountryFlag">
+		<label for="chk-search-country">&nbsp;Search Country?</label>
+	</div>
+	<div class="wrapper">
+		<input id="chk-disabled" type="checkbox"
+			[ngModel]="isDisabled"
+			(ngModelChange)="toggleDisabled($event)">
+		<label for="chk-disabled">&nbsp;Disabled?</label>
+	</div>
+	<div class="wrapper">
+		<input id="chk-overflow-hidden" type="checkbox"
+			[(ngModel)]="overflowHidden">
+		<label for="chk-overflow-hidden">&nbsp;Overflow Hidden Container?</label>
 	</div>
 	<form #f="ngForm"
 		[formGroup]="phoneForm">
-		<div class="wrapper">
+		<div class="wrapper" [style.overflow]="overflowHidden ? 'hidden' : null" [style.border]="overflowHidden ? '2px dashed #e67e22' : null" [style.padding]="overflowHidden ? '12px' : null">
 			<ngx-intl-tel-input [cssClass]="'custom'"
 				[preferredCountries]="preferredCountries"
 				[enableAutoCountrySelect]="true"
 				[enablePlaceholder]="true"
-				[searchCountryFlag]="true"
+				[searchCountryFlag]="searchCountryFlag"
 				[searchCountryField]="[SearchCountryField.Iso2, SearchCountryField.Name]"
 				[selectFirstCountry]="true"
 				[selectedCountryISO]="CountryISO.India"
@@ -27,8 +43,8 @@
 				[numberFormat]="PhoneNumberFormat.National"
 				name="phone"
 				formControlName="phone"
-        [excludeCountries]="[CountryISO.Russia]"
-        >
+				[excludeCountries]="[CountryISO.Russia]"
+			>
 			</ngx-intl-tel-input>
 		</div>
 		<div class="wrapper">
