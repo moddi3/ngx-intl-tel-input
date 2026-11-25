@@ -1,28 +1,24 @@
-import { isPlatformBrowser, NgClass } from '@angular/common';
+import { NgClass, NgTemplateOutlet } from '@angular/common';
 import {
   afterRenderEffect,
+  ChangeDetectionStrategy,
   Component,
-  computed,
   ElementRef,
   EventEmitter,
   forwardRef,
   inject,
   Input,
   OnChanges,
-  OnDestroy,
   OnInit,
   Output,
-  PLATFORM_ID,
-  Renderer2,
   signal,
   SimpleChanges,
   ViewChild,
   viewChild,
   viewChildren,
-  ChangeDetectionStrategy,
 } from '@angular/core';
 import { FormsModule, NG_VALIDATORS, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { Combobox, ComboboxInput } from '@angular/aria/combobox';
+import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
 import { Listbox, Option } from '@angular/aria/listbox';
 import * as lpn from 'google-libphonenumber';
 
@@ -36,26 +32,28 @@ import { phoneNumberValidator } from './ngx-intl-tel-input.validator';
 
 let nextInstanceId = 0;
 
-const SEARCH_NAVIGATION_KEYS = new Set([
-  'ArrowDown',
-  'ArrowUp',
-  'Home',
-  'End',
-  'Enter',
-  'Escape',
-  'Tab',
-  'Shift',
-  'Control',
-  'Alt',
-  'Meta',
-]);
+/** One row of the country list: preferred countries come first and repeat in the standard list. */
+interface CountryOption {
+  id: string;
+  country: Country;
+  preferred: boolean;
+}
 
 @Component({
   // tslint:disable-next-line: component-selector
   selector: 'ngx-intl-tel-input',
   templateUrl: './ngx-intl-tel-input.component.html',
   styleUrls: ['./ngx-intl-tel-input.component.css'],
-  imports: [NgClass, FormsModule, Combobox, ComboboxInput, Listbox, Option],
+  imports: [
+    NgClass,
+    NgTemplateOutlet,
+    FormsModule,
+    Combobox,
+    ComboboxPopup,
+    ComboboxWidget,
+    Listbox,
+    Option,
+  ],
   changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     CountryCode,
@@ -72,7 +70,7 @@ const SEARCH_NAVIGATION_KEYS = new Set([
     },
   ],
 })
-export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
+export class NgxIntlTelInputComponent implements OnInit, OnChanges {
   @Input() value: string | undefined = '';
   @Input() preferredCountries: Array<string> = [];
   @Input() enablePlaceholder = true;
@@ -115,84 +113,53 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
   disabled = false;
   countrySearchText = '';
 
-  readonly listboxId = `iti-country-listbox-${nextInstanceId++}`;
   readonly isOpen = signal(false);
-  readonly selectedCountryValue = signal<Country[]>([]);
+  readonly dropdownId = `iti-country-dropdown-${nextInstanceId++}`;
+  readonly listboxId = `${this.dropdownId}-list`;
+  /** Rows of the open list and the listbox value; both are rebuilt on every open. */
+  countryOptions: CountryOption[] = [];
+  selectedOptionIds: string[] = [];
+  private openedWithIds: string[] = [];
 
   @ViewChild('countryList') countryList: ElementRef;
 
-  private readonly listbox = viewChild<Listbox<Country>>(Listbox);
-  private readonly options = viewChildren<Option<Country>>(Option);
+  private readonly listbox = viewChild<Listbox<string>>(Listbox);
+  private readonly options = viewChildren<Option<string>>(Option);
   private readonly toggleEl = viewChild<ElementRef<HTMLElement>>('toggleEl');
-  private readonly flagContainerEl = viewChild<ElementRef<HTMLElement>>('flagContainer');
-  private readonly searchInputEl = viewChild<ElementRef<HTMLInputElement>>('searchInput');
-  private readonly focusableEl = viewChild<ElementRef<HTMLInputElement>>('focusable');
-
-  readonly activeOptionId = computed(() => {
-    if (!this.isOpen()) {
-      return null;
-    }
-    const active = this.options().find((opt) => opt.active());
-    return active ? active.id() : null;
-  });
+  private readonly flagContainerEl =
+    viewChild.required<ElementRef<HTMLElement>>('flagContainer');
+  private readonly searchInputEl =
+    viewChild<ElementRef<HTMLInputElement>>('searchInput');
+  private readonly focusableEl =
+    viewChild.required<ElementRef<HTMLInputElement>>('focusable');
 
   private readonly countryCodeData = inject(CountryCode);
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly renderer = inject(Renderer2);
-  private removeDocumentClickListener: (() => void) | null = null;
-  private pendingOpenNav: 'selected' | 'first' | 'last' | null = null;
-  private skipNextActiveScroll = false;
 
   onTouched = () => {};
   propagateChange = (_: ChangeData) => {};
 
   constructor() {
+    // The search box is the combobox in search mode, so it takes focus as soon as the dropdown renders.
     afterRenderEffect(() => {
-      if (!this.isOpen() || this.pendingOpenNav === null) {
-        return;
-      }
-      const lb = this.listbox();
-      const opts = this.options();
-      if (!lb || !opts.length) {
-        return;
-      }
-
-      const nav = this.pendingOpenNav;
-      this.pendingOpenNav = null;
-
-      let target: Option<Country> | undefined;
-      if (nav === 'first') {
-        target = opts[0];
-      } else if (nav === 'last') {
-        target = opts[opts.length - 1];
-      } else {
-        target =
-          opts.find((o) => o.value().iso2 === this.selectedCountry?.iso2) ??
-          opts[0];
-      }
-
-      if (target) {
-        lb._onFocus();
-        lb._pattern.listBehavior.goto(target._pattern, { focusElement: false });
-      }
-
-      if (this.hasSearch) {
+      if (this.isOpen()) {
         this.searchInputEl()?.nativeElement.focus();
       }
     });
 
+    // Keep the active option visible by scrolling the list only, never the page.
     afterRenderEffect(() => {
-      const activeId = this.activeOptionId();
-      if (!this.isOpen() || !activeId) {
+      const activeId = this.listbox()?.activeDescendant();
+      const option = this.options().find((o) => o.id() === activeId);
+      const listEl = this.countryList?.nativeElement as HTMLElement | undefined;
+      if (!option || !listEl) {
         return;
       }
-      if (this.skipNextActiveScroll) {
-        this.skipNextActiveScroll = false;
-        return;
-      }
-      const active = this.options().find((o) => o.id() === activeId);
-      if (active) {
-        this.scrollOptionIntoList(active.element);
+      const top = option.element.offsetTop;
+      const bottom = top + option.element.offsetHeight;
+      if (top < listEl.scrollTop) {
+        listEl.scrollTop = top;
+      } else if (bottom > listEl.scrollTop + listEl.clientHeight) {
+        listEl.scrollTop = bottom - listEl.clientHeight;
       }
     });
   }
@@ -225,10 +192,6 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
       this.updatePreferredCountries();
     }
     this.checkSeparateDialCodeStyle();
-  }
-
-  ngOnDestroy(): void {
-    this.detachOutsideClickListener();
   }
 
   /*
@@ -266,318 +229,109 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
 
   setSelectedCountry(country: Country) {
     this.selectedCountry = country;
-    this.selectedCountryValue.set(country ? [country] : []);
     this.countryChange.emit(country);
   }
 
-  public onToggleClick(): void {
-    if (this.disabled) {
+  /** Single entry point for the open state: Aria's `expanded`, the search-mode toggle and Esc all land here. */
+  setOpen(open: boolean): void {
+    if (open === this.isOpen() || (open && this.disabled)) {
       return;
     }
-    if (this.isOpen()) {
-      this.closeDropdown(false);
+    if (open) {
+      this.countryOptions = [
+        ...this.preferredCountriesInDropDown.map((country) => ({
+          id: `${country.htmlId}-preferred`,
+          country,
+          preferred: true,
+        })),
+        ...this.allCountries.map((country) => ({
+          id: country.htmlId,
+          country,
+          preferred: false,
+        })),
+      ];
+      // The first matching row wins, so a preferred selected country is active on open, as before.
+      const selected = this.countryOptions.find(
+        (o) => o.country.iso2 === this.selectedCountry?.iso2
+      );
+      this.selectedOptionIds = this.openedWithIds = selected ? [selected.id] : [];
     } else {
-      this.openDropdown('selected');
+      this.countrySearchText = '';
     }
+    this.isOpen.set(open);
   }
 
+  /** Search mode only: the toggle is a plain button that opens the dialog holding the search combobox. */
   public onToggleKeydown(event: KeyboardEvent): void {
-    if (this.disabled) {
-      return;
-    }
-
-    if (!this.isOpen()) {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        this.openDropdown('selected');
-      } else if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        this.openDropdown('first');
-      } else if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        this.openDropdown('last');
-      }
-      return;
-    }
-
-    if (event.key === 'Escape') {
+    if (['Enter', ' ', 'ArrowDown'].includes(event.key)) {
       event.preventDefault();
-      this.closeDropdown(true);
-      return;
-    }
-
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      this.listbox()?._pattern.listBehavior.next({ focusElement: false });
-      return;
-    }
-
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      this.listbox()?._pattern.listBehavior.prev({ focusElement: false });
-      return;
-    }
-
-    if (event.key === 'Home') {
-      event.preventDefault();
-      this.listbox()?._pattern.listBehavior.first({ focusElement: false });
-      return;
-    }
-
-    if (event.key === 'End') {
-      event.preventDefault();
-      this.listbox()?._pattern.listBehavior.last({ focusElement: false });
-      return;
-    }
-
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      this.selectActiveOption();
-      return;
-    }
-
-    if (event.key === ' ') {
-      const listBehavior = this.listbox()?._pattern.listBehavior;
-      if (listBehavior?.isTyping()) {
-        event.preventDefault();
-        listBehavior.search(' ');
-        this.toggleEl()?.nativeElement.focus();
-      } else {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        this.selectActiveOption();
-      }
-      return;
-    }
-
-    if (
-      event.key.length === 1 &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.altKey
-    ) {
-      event.preventDefault();
-      this.listbox()?._pattern.listBehavior.search(event.key);
-      this.toggleEl()?.nativeElement.focus();
+      this.setOpen(true);
     }
   }
 
-  public onSearchModelChange(value: string): void {
-    this.countrySearchText = value;
-    this.searchCountry();
-  }
-
-  public onSearchInput(event: Event): void {
-    event.stopPropagation();
-  }
-
-  public onSearchKeyup(event: KeyboardEvent): void {
-    if (SEARCH_NAVIGATION_KEYS.has(event.key)) {
-      return;
-    }
-    this.searchCountry();
-  }
-
-  public onSearchEnter(event: Event): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.selectActiveOption();
-  }
-
-  public onPopupEscape(event: Event): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.closeDropdown(true);
-  }
-
-  public onPopupEnter(event: Event): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.selectActiveOption();
-  }
-
-  public onOptionClick(country: Country, event: MouseEvent): void {
-    event.stopPropagation();
-    this.selectCountryFromDropdown(country);
-  }
-
-  public onContainerFocusOut(event: FocusEvent): void {
-    if (!this.isOpen()) {
-      return;
-    }
-    const relatedTarget = event.relatedTarget as Node | null;
-    if (
-      relatedTarget &&
-      !this.flagContainerEl()?.nativeElement.contains(relatedTarget)
-    ) {
-      this.closeDropdown(false);
-    }
-  }
-
-  private openDropdown(initialNav: 'selected' | 'first' | 'last'): void {
-    if (this.disabled || this.isOpen()) {
-      return;
-    }
-    this.pendingOpenNav = initialNav;
-    this.isOpen.set(true);
-    this.attachOutsideClickListener();
-  }
-
-  private closeDropdown(returnFocus: boolean): void {
-    if (!this.isOpen()) {
-      return;
-    }
-    this.isOpen.set(false);
-    this.pendingOpenNav = null;
-    this.countrySearchText = '';
-    this.detachOutsideClickListener();
+  public closeDropdown(returnFocus: boolean): void {
+    this.setOpen(false);
     if (returnFocus) {
       this.toggleEl()?.nativeElement.focus();
     }
   }
 
-  private selectActiveOption(): void {
-    const activeOption = this.options().find((opt) => opt.active());
-    const country = activeOption?.value();
-    if (country) {
-      this.selectCountryFromDropdown(country);
-    } else {
-      this.closeDropdown(true);
+  /** Search mode only: Aria keeps an always-expanded combobox open, so focus leaving the picker closes it. */
+  public onFlagContainerFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (this.hasSearch && !this.flagContainerEl().nativeElement.contains(next)) {
+      this.setOpen(false);
     }
   }
 
-  private selectCountryFromDropdown(country: Country): void {
-    this.closeDropdown(false);
-    const focusable = this.focusableEl()?.nativeElement ?? { focus: () => {} };
-    this.onCountrySelect(country, focusable);
-  }
-
-  private attachOutsideClickListener(): void {
-    if (!isPlatformBrowser(this.platformId) || this.removeDocumentClickListener) {
+  /**
+   * Runs after the listbox handled a click, Enter or Space. An untouched value means nothing was
+   * activated (Space went to type-ahead, or the click missed the options). An empty value means the
+   * selected row was activated again, which keeps that country.
+   */
+  public commitSelection(): void {
+    if (this.selectedOptionIds === this.openedWithIds) {
       return;
     }
-    this.removeDocumentClickListener = this.renderer.listen(
-      'document',
-      'click',
-      (event: MouseEvent) => {
-        if (!this.isOpen()) {
-          return;
-        }
-        const target = event.target as Node | null;
-        if (
-          target &&
-          !this.flagContainerEl()?.nativeElement.contains(target)
-        ) {
-          this.closeDropdown(false);
-        }
-      }
-    );
-  }
-
-  private detachOutsideClickListener(): void {
-    if (this.removeDocumentClickListener) {
-      this.removeDocumentClickListener();
-      this.removeDocumentClickListener = null;
+    const id = this.selectedOptionIds[0] ?? this.openedWithIds[0];
+    const option = this.countryOptions.find((o) => o.id === id);
+    this.setOpen(false);
+    if (option) {
+      this.onCountrySelect(option.country, this.focusableEl().nativeElement);
     }
   }
 
-  private scrollOptionIntoList(itemEl: HTMLElement): void {
-    const listEl = this.countryList?.nativeElement as HTMLElement | undefined;
-    if (!listEl) {
-      return;
-    }
-    const itemTop = itemEl.offsetTop;
-    const itemBottom = itemTop + itemEl.offsetHeight;
-    if (itemTop < listEl.scrollTop) {
-      listEl.scrollTop = itemTop;
-    } else if (itemBottom > listEl.scrollTop + listEl.clientHeight) {
-      listEl.scrollTop = itemBottom - listEl.clientHeight;
-    }
+  public onSearchChange(text: string): void {
+    this.countrySearchText = text;
+    this.searchCountry();
   }
 
   /**
    * Search country based on country name, iso2, dialCode or all of them.
    */
   public searchCountry() {
+    const listbox = this.listbox();
     if (!this.countrySearchText) {
-      this.countryList?.nativeElement
-        .querySelector('.iti__country-list li')
-        ?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'nearest',
-          inline: 'nearest',
-        });
-      const firstOption = this.options()[0];
-      if (firstOption) {
-        this.skipNextActiveScroll = true;
-        this.listbox()?._pattern.listBehavior.goto(firstOption._pattern, {
-          focusElement: false,
-        });
-      }
+      listbox?.gotoFirst();
       return;
     }
     const countrySearchTextLower = this.countrySearchText.toLowerCase();
-    // @ts-ignore
-    const country = this.allCountries.filter((c) => {
-      if (this.searchCountryField.indexOf(SearchCountryField.All) > -1) {
-        // Search in all fields
-        if (c.iso2.toLowerCase().startsWith(countrySearchTextLower)) {
-          return c;
-        }
-        if (c.name.toLowerCase().startsWith(countrySearchTextLower)) {
-          return c;
-        }
-        if (c.dialCode.startsWith(this.countrySearchText)) {
-          return c;
-        }
-      } else {
-        // Or search by specific SearchCountryField(s)
-        if (this.searchCountryField.indexOf(SearchCountryField.Iso2) > -1) {
-          if (c.iso2.toLowerCase().startsWith(countrySearchTextLower)) {
-            return c;
-          }
-        }
-        if (this.searchCountryField.indexOf(SearchCountryField.Name) > -1) {
-          if (c.name.toLowerCase().startsWith(countrySearchTextLower)) {
-            return c;
-          }
-        }
-        if (this.searchCountryField.indexOf(SearchCountryField.DialCode) > -1) {
-          if (c.dialCode.startsWith(this.countrySearchText)) {
-            return c;
-          }
-        }
-      }
-    });
-
-    if (country.length > 0) {
-      const matchedHtmlId = country[0].htmlId;
-      const el = this.countryList?.nativeElement.querySelector(
-        '#' + matchedHtmlId
-      );
-      if (el) {
-        el.scrollIntoView({
-          behavior: 'smooth',
-          block: 'nearest',
-          inline: 'nearest',
-        });
-      }
-      const matchedOption = this.options().find(
-        (opt) => opt.id() === matchedHtmlId
-      );
-      if (matchedOption) {
-        this.skipNextActiveScroll = true;
-        this.listbox()?._pattern.listBehavior.goto(matchedOption._pattern, {
-          focusElement: false,
-        });
-      }
+    const searchAll = this.searchCountryField.includes(SearchCountryField.All);
+    const searchIn = (field: SearchCountryField) =>
+      searchAll || this.searchCountryField.includes(field);
+    const index = this.countryOptions.findIndex(
+      ({ country: c, preferred }) =>
+        !preferred &&
+        ((searchIn(SearchCountryField.Iso2) &&
+          c.iso2.toLowerCase().startsWith(countrySearchTextLower)) ||
+          (searchIn(SearchCountryField.Name) &&
+            c.name.toLowerCase().startsWith(countrySearchTextLower)) ||
+          (searchIn(SearchCountryField.DialCode) &&
+            c.dialCode.startsWith(this.countrySearchText)))
+    );
+    if (index > -1) {
+      listbox?.gotoIndex(index);
     }
-
-    this.checkSeparateDialCodeStyle();
   }
 
   public onPhoneNumberChange(): void {
@@ -610,7 +364,6 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
           .find((c) => c.iso2 === countryCode);
         if (newCountry) {
           this.selectedCountry = newCountry;
-          this.selectedCountryValue.set([newCountry]);
         }
       }
     }
@@ -723,8 +476,8 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
 
   setDisabledState(isDisabled: boolean): void {
     this.disabled = isDisabled;
-    if (isDisabled && this.isOpen()) {
-      this.closeDropdown(false);
+    if (isDisabled) {
+      this.setOpen(false);
     }
   }
 
@@ -915,7 +668,6 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
         return c.iso2.toLowerCase() === this.selectedCountryISO.toLowerCase();
       });
       if (this.selectedCountry) {
-        this.selectedCountryValue.set([this.selectedCountry]);
         if (this.phoneNumber) {
           this.onPhoneNumberChange();
         } else {

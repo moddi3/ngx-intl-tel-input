@@ -104,11 +104,18 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
     return fixture.nativeElement.querySelector('.iti__dropdown-content');
   }
 
+  /** Aria renders the popup and the listbox state over a few render passes. */
+  function settle(): void {
+    for (let i = 0; i < 3; i++) {
+      fixture.detectChanges();
+      tick(10);
+    }
+    fixture.detectChanges();
+  }
+
   function openDropdown(): void {
     getToggle().click();
-    fixture.detectChanges();
-    tick(10);
-    fixture.detectChanges();
+    settle();
   }
 
   function typePhone(value: string): void {
@@ -499,6 +506,20 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
   });
 
   describe('search filtering', () => {
+    /** Gives the list a scroll box (the lib tests load no intl-tel-input CSS) and returns a visibility check. */
+    function constrainList(): (el: HTMLElement) => boolean {
+      const list: HTMLElement = fixture.nativeElement.querySelector('.iti__country-list');
+      list.style.maxHeight = '60px';
+      list.style.overflowY = 'auto';
+      return (el) => el.offsetTop >= list.scrollTop && el.offsetTop + el.offsetHeight <= list.scrollTop + list.clientHeight;
+    }
+
+    function search(text: string): void {
+      component.countrySearchText = text;
+      component.searchCountry();
+      settle();
+    }
+
     it('renders search box when searchCountryFlag is true and scrolls matched country into view', fakeAsync(() => {
       setup((h) => {
         h.searchCountryFlag = true;
@@ -511,13 +532,13 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
       expect(searchInput).toBeTruthy();
 
       const germanyEl: HTMLElement = fixture.nativeElement.querySelector('#iti-0__item-de');
-      const scrollSpy = spyOn(germanyEl, 'scrollIntoView');
+      const isVisible = constrainList();
+      expect(isVisible(germanyEl)).toBeFalse();
 
-      component.countrySearchText = 'Germ';
-      component.searchCountry();
-      fixture.detectChanges();
+      search('Germ');
 
-      expect(scrollSpy).toHaveBeenCalled();
+      expect(searchInput.getAttribute('aria-activedescendant')).toBe('iti-0__item-de');
+      expect(isVisible(germanyEl)).toBeTrue();
     }));
 
     it('searches by dialCode when SearchCountryField.DialCode is configured', fakeAsync(() => {
@@ -529,13 +550,12 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
       openDropdown();
 
       const uaEl: HTMLElement = fixture.nativeElement.querySelector('#iti-0__item-ua');
-      const scrollSpy = spyOn(uaEl, 'scrollIntoView');
+      const isVisible = constrainList();
 
-      component.countrySearchText = '380';
-      component.searchCountry();
-      fixture.detectChanges();
+      search('380');
 
-      expect(scrollSpy).toHaveBeenCalled();
+      expect(uaEl.getAttribute('data-active')).toBe('true');
+      expect(isVisible(uaEl)).toBeTrue();
     }));
 
     it('searches by iso2 when SearchCountryField.Iso2 is configured', fakeAsync(() => {
@@ -547,22 +567,19 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
       openDropdown();
 
       const jpEl: HTMLElement = fixture.nativeElement.querySelector('#iti-0__item-jp');
-      const scrollSpy = spyOn(jpEl, 'scrollIntoView');
+      const isVisible = constrainList();
 
-      component.countrySearchText = 'jp';
-      component.searchCountry();
-      fixture.detectChanges();
+      search('jp');
 
-      expect(scrollSpy).toHaveBeenCalled();
+      expect(jpEl.getAttribute('data-active')).toBe('true');
+      expect(isVisible(jpEl)).toBeTrue();
     }));
   });
 
   describe('Angular Aria combobox accessibility and keyboard navigation', () => {
     function dispatchKey(el: HTMLElement, key: string): void {
       el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-      fixture.detectChanges();
-      tick(10);
-      fixture.detectChanges();
+      settle();
     }
 
     it('exposes combobox ARIA attributes in closed and open states', fakeAsync(() => {
@@ -589,7 +606,7 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
       expect(fixture.nativeElement.querySelector('.iti__divider')?.getAttribute('role')).toBe('separator');
     }));
 
-    it('opens on Enter, Space, ArrowDown, and ArrowUp', fakeAsync(() => {
+    it('opens on Enter, Space, and ArrowDown with the selected country active', fakeAsync(() => {
       setup((h) => {
         h.onlyCountries = [CountryISO.France, CountryISO.Germany, CountryISO.UnitedStates];
         h.selectedCountryISO = CountryISO.Germany;
@@ -610,14 +627,21 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
 
       dispatchKey(getToggle(), 'ArrowDown');
       expect(getDropdownContent()).toBeTruthy();
-      expect(getToggle().getAttribute('aria-activedescendant')).toBe('iti-0__item-fr');
+      expect(getToggle().getAttribute('aria-activedescendant')).toBe('iti-0__item-de');
+    }));
 
-      dispatchKey(getToggle(), 'Escape');
-      expect(getDropdownContent()).toBeNull();
+    it('opens the search dialog from the toggle on Enter, Space, and ArrowDown', fakeAsync(() => {
+      setup((h) => {
+        h.searchCountryFlag = true;
+      });
 
-      dispatchKey(getToggle(), 'ArrowUp');
-      expect(getDropdownContent()).toBeTruthy();
-      expect(getToggle().getAttribute('aria-activedescendant')).toBe('iti-0__item-us');
+      for (const key of ['Enter', ' ', 'ArrowDown']) {
+        dispatchKey(getToggle(), key);
+        expect(getDropdownContent()).toBeTruthy();
+        expect(getToggle().getAttribute('aria-expanded')).toBe('true');
+        dispatchKey(fixture.nativeElement.querySelector('#country-search-box'), 'Escape');
+        expect(getDropdownContent()).toBeNull();
+      }
     }));
 
     it('navigates options with ArrowDown, ArrowUp, Home, End, and type-ahead, and selects on Enter', fakeAsync(() => {
@@ -658,38 +682,69 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
       tick(600);
     }));
 
+    it('selects on Space unless Space continues a type-ahead', fakeAsync(() => {
+      setup((h) => {
+        h.onlyCountries = [CountryISO.France, CountryISO.UnitedKingdom, CountryISO.UnitedStates];
+        h.selectedCountryISO = CountryISO.France;
+      });
+
+      const toggle = getToggle();
+      dispatchKey(toggle, 'Enter');
+      dispatchKey(toggle, 'u');
+      dispatchKey(toggle, ' ');
+      expect(getDropdownContent()).toBeTruthy();
+      expect(component.selectedCountry.iso2).toBe(CountryISO.France);
+
+      tick(600);
+      dispatchKey(toggle, ' ');
+      expect(getDropdownContent()).toBeNull();
+      expect(component.selectedCountry.iso2).toBe(CountryISO.UnitedKingdom);
+    }));
+
     it('closes on Escape and returns focus to the toggle', fakeAsync(() => {
       setup((h) => {
         h.selectedCountryISO = CountryISO.UnitedStates;
       });
 
+      getToggle().focus();
       openDropdown();
       expect(getDropdownContent()).toBeTruthy();
 
-      const toggleFocusSpy = spyOn(getToggle(), 'focus');
       dispatchKey(getToggle(), 'Escape');
 
       expect(getDropdownContent()).toBeNull();
       expect(getFlagContainer().classList.contains('open')).toBeFalse();
-      expect(toggleFocusSpy).toHaveBeenCalled();
-    }));
+      expect(document.activeElement).toBe(getToggle());
 
-    it('closes when clicking outside the flag container', fakeAsync(() => {
-      setup((h) => {
-        h.selectedCountryISO = CountryISO.UnitedStates;
-      });
-
+      // A pointer press on the list moves focus into it; Escape from there still lands on the toggle.
       openDropdown();
-      expect(getDropdownContent()).toBeTruthy();
-
-      document.body.click();
-      fixture.detectChanges();
-      tick(10);
-      fixture.detectChanges();
+      const list: HTMLElement = fixture.nativeElement.querySelector('.iti__country-list');
+      list.focus();
+      dispatchKey(list, 'Escape');
 
       expect(getDropdownContent()).toBeNull();
-      expect(getFlagContainer().classList.contains('open')).toBeFalse();
+      expect(document.activeElement).toBe(getToggle());
     }));
+
+    // A press outside the picker takes focus away from it, which is what closes the list.
+    for (const searchCountryFlag of [false, true]) {
+      it(`closes when focus leaves the flag container (search: ${searchCountryFlag})`, fakeAsync(() => {
+        setup((h) => {
+          h.selectedCountryISO = CountryISO.UnitedStates;
+          h.searchCountryFlag = searchCountryFlag;
+        });
+
+        getToggle().focus();
+        openDropdown();
+        expect(getDropdownContent()).toBeTruthy();
+
+        (document.activeElement as HTMLElement).blur();
+        settle();
+
+        expect(getDropdownContent()).toBeNull();
+        expect(getFlagContainer().classList.contains('open')).toBeFalse();
+      }));
+    }
 
     it('keeps focus in search box and moves aria-activedescendant on arrows when searchCountryFlag is true', fakeAsync(() => {
       setup((h) => {
@@ -705,6 +760,9 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
       expect(searchInput).toBeTruthy();
       expect(document.activeElement).toBe(searchInput);
       expect(searchInput.getAttribute('role')).toBe('combobox');
+      expect(fixture.nativeElement.querySelectorAll('[role="combobox"]').length).toBe(1);
+      expect(getToggle().getAttribute('aria-haspopup')).toBe('dialog');
+      expect(searchInput.getAttribute('aria-controls')).toBe(fixture.nativeElement.querySelector('.iti__country-list').id);
       expect(searchInput.getAttribute('aria-expanded')).toBe('true');
       expect(searchInput.getAttribute('aria-activedescendant')).toBe('iti-0__item-fr');
 
