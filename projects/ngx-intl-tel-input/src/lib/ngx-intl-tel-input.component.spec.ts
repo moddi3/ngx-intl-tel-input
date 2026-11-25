@@ -1,4 +1,4 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component, provideZoneChangeDetection, ViewChild } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick, waitForAsync } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
@@ -122,6 +122,7 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
     TestBed.configureTestingModule({
       declarations: [TestHostComponent],
       imports: [BrowserAnimationsModule, FormsModule, ReactiveFormsModule, NgxIntlTelInputModule],
+      providers: [provideZoneChangeDetection()],
     }).compileComponents();
   }));
 
