@@ -1,18 +1,15 @@
-import { BsDropdownModule } from 'ngx-bootstrap/dropdown';
-
+import { Combobox, ComboboxInput } from '@angular/aria/combobox';
+import { Listbox, Option } from '@angular/aria/listbox';
 import { CommonModule } from '@angular/common';
-import { NgModule, ModuleWithProviders } from '@angular/core';
+import { NgModule } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 import { NativeElementInjectorDirective } from './directives/native-element-injector.directive';
 import { NgxIntlTelInputComponent } from './ngx-intl-tel-input.component';
 
-export const dropdownModuleForRoot: ModuleWithProviders<BsDropdownModule> =
-  BsDropdownModule.forRoot();
-
 @NgModule({
   declarations: [NgxIntlTelInputComponent, NativeElementInjectorDirective],
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, dropdownModuleForRoot],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, Combobox, ComboboxInput, Listbox, Option],
   exports: [NgxIntlTelInputComponent, NativeElementInjectorDirective],
 })
 export class NgxIntlTelInputModule {}

@@ -1,62 +1,156 @@
 <div class="iti iti--allow-dropdown" [ngClass]="separateDialCodeClass">
   <div
+    #flagContainer
     class="iti__flag-container"
-    dropdown
-    [ngClass]="{ disabled: disabled }"
-    [isDisabled]="disabled"
+    [class.disabled]="disabled"
+    [class.open]="isOpen()"
+    (focusout)="onContainerFocusOut($event)"
   >
-    <div class="iti__selected-flag dropdown-toggle" dropdownToggle>
+    <div
+      #toggleEl
+      class="iti__selected-flag dropdown-toggle"
+      role="combobox"
+      [attr.tabindex]="disabled ? -1 : 0"
+      aria-haspopup="listbox"
+      [attr.aria-expanded]="isOpen()"
+      [attr.aria-controls]="isOpen() ? listboxId : null"
+      [attr.aria-activedescendant]="isOpen() && !hasSearch ? activeOptionId() : null"
+      [attr.aria-disabled]="disabled ? 'true' : null"
+      [attr.aria-label]="toggleAriaLabel"
+      (click)="onToggleClick()"
+      (keydown)="onToggleKeydown($event)"
+    >
       <div class="iti__flag" [ngClass]="selectedCountry.flagClass || ''"></div>
       @if (separateDialCode) {
         <div class="selected-dial-code">+{{ selectedCountry.dialCode }}</div>
       }
       <div class="iti__arrow"></div>
     </div>
-    <div *dropdownMenu class="dropdown-menu iti__dropdown-content">
-      @if (searchCountryFlag && searchCountryField) {
-        <div class="search-container">
-          <input
-            id="country-search-box"
-            [(ngModel)]="countrySearchText"
-            (keyup)="searchCountry()"
-            (click)="$event.stopPropagation()"
-            [placeholder]="searchCountryPlaceholder"
-            autofocus
-          />
+    @if (isOpen()) {
+      @if (hasSearch) {
+        <div
+          class="dropdown-menu iti__dropdown-content"
+          ngCombobox
+          filterMode="manual"
+          [alwaysExpanded]="true"
+          (keydown.escape)="onPopupEscape($event)"
+        >
+          <div class="search-container">
+            <input
+              #searchInput
+              id="country-search-box"
+              ngComboboxInput
+              [(ngModel)]="countrySearchText"
+              (input)="onSearchInput($event)"
+              (keyup)="onSearchKeyup($event)"
+              (keydown.enter)="onSearchEnter($event)"
+              (click)="$event.stopPropagation()"
+              [placeholder]="searchCountryPlaceholder"
+              [attr.aria-label]="searchCountryPlaceholder"
+            />
+          </div>
+          <ul
+            class="iti__country-list"
+            #countryList
+            ngListbox
+            [id]="listboxId"
+            orientation="vertical"
+            focusMode="activedescendant"
+            selectionMode="explicit"
+            [values]="selectedCountryValue()"
+          >
+            @for (country of preferredCountriesInDropDown; track country.iso2) {
+              <li
+                class="iti__country iti__preferred"
+                ngOption
+                [value]="country"
+                [label]="country.name"
+                [id]="country.htmlId + '-preferred'"
+                (click)="onOptionClick(country, $event)"
+              >
+                <div class="iti__flag-box">
+                  <div class="iti__flag" [ngClass]="country.flagClass"></div>
+                </div>
+                <span class="iti__country-name">{{ country.name }}</span>
+                <span class="iti__dial-code">+{{ country.dialCode }}</span>
+              </li>
+            }
+            @if (preferredCountriesInDropDown.length) {
+              <li class="iti__divider" role="separator" aria-hidden="true"></li>
+            }
+            @for (country of allCountries; track country.iso2) {
+              <li
+                class="iti__country iti__standard"
+                ngOption
+                [value]="country"
+                [label]="country.name"
+                [id]="country.htmlId"
+                (click)="onOptionClick(country, $event)"
+              >
+                <div class="iti__flag-box">
+                  <div class="iti__flag" [ngClass]="country.flagClass"></div>
+                </div>
+                <span class="iti__country-name">{{ country.name }}</span>
+                <span class="iti__dial-code">+{{ country.dialCode }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      } @else {
+        <div
+          class="dropdown-menu iti__dropdown-content"
+          (keydown.escape)="onPopupEscape($event)"
+          (keydown.enter)="onPopupEnter($event)"
+        >
+          <ul
+            class="iti__country-list"
+            #countryList
+            ngListbox
+            [id]="listboxId"
+            orientation="vertical"
+            focusMode="activedescendant"
+            selectionMode="explicit"
+            [values]="selectedCountryValue()"
+          >
+            @for (country of preferredCountriesInDropDown; track country.iso2) {
+              <li
+                class="iti__country iti__preferred"
+                ngOption
+                [value]="country"
+                [label]="country.name"
+                [id]="country.htmlId + '-preferred'"
+                (click)="onOptionClick(country, $event)"
+              >
+                <div class="iti__flag-box">
+                  <div class="iti__flag" [ngClass]="country.flagClass"></div>
+                </div>
+                <span class="iti__country-name">{{ country.name }}</span>
+                <span class="iti__dial-code">+{{ country.dialCode }}</span>
+              </li>
+            }
+            @if (preferredCountriesInDropDown.length) {
+              <li class="iti__divider" role="separator" aria-hidden="true"></li>
+            }
+            @for (country of allCountries; track country.iso2) {
+              <li
+                class="iti__country iti__standard"
+                ngOption
+                [value]="country"
+                [label]="country.name"
+                [id]="country.htmlId"
+                (click)="onOptionClick(country, $event)"
+              >
+                <div class="iti__flag-box">
+                  <div class="iti__flag" [ngClass]="country.flagClass"></div>
+                </div>
+                <span class="iti__country-name">{{ country.name }}</span>
+                <span class="iti__dial-code">+{{ country.dialCode }}</span>
+              </li>
+            }
+          </ul>
         </div>
       }
-      <ul class="iti__country-list" #countryList>
-        @for (country of preferredCountriesInDropDown; track country) {
-          <li
-            class="iti__country iti__preferred"
-            (click)="onCountrySelect(country, focusable)"
-            [id]="country.htmlId + '-preferred'"
-          >
-            <div class="iti__flag-box">
-              <div class="iti__flag" [ngClass]="country.flagClass"></div>
-            </div>
-            <span class="iti__country-name">{{ country.name }}</span>
-            <span class="iti__dial-code">+{{ country.dialCode }}</span>
-          </li>
-        }
-        @if (preferredCountriesInDropDown?.length) {
-          <li class="iti__divider"></li>
-        }
-        @for (country of allCountries; track country) {
-          <li
-            class="iti__country iti__standard"
-            (click)="onCountrySelect(country, focusable)"
-            [id]="country.htmlId"
-          >
-            <div class="iti__flag-box">
-              <div class="iti__flag" [ngClass]="country.flagClass"></div>
-            </div>
-            <span class="iti__country-name">{{ country.name }}</span>
-            <span class="iti__dial-code">+{{ country.dialCode }}</span>
-          </li>
-        }
-      </ul>
-    </div>
+    }
   </div>
   <input
     type="tel"

@@ -13,8 +13,7 @@
     "noFallthroughCasesInSwitch": true,
     "sourceMap": true,
     "paths": {
-      "my-lib": ["dist/my-lib/my-lib", "dist/my-lib"],
-      "ngx-bootstrap/*": ["node_modules/ngx-bootstrap/*"]
+      "my-lib": ["dist/my-lib/my-lib", "dist/my-lib"]
     },
     "declaration": false,
     "experimentalDecorators": true,

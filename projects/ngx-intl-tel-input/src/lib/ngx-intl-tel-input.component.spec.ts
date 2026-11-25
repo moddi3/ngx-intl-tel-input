@@ -556,4 +556,204 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
       expect(scrollSpy).toHaveBeenCalled();
     }));
   });
+
+  describe('Angular Aria combobox accessibility and keyboard navigation', () => {
+    function dispatchKey(el: HTMLElement, key: string): void {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+      tick(10);
+      fixture.detectChanges();
+    }
+
+    it('exposes combobox ARIA attributes in closed and open states', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+        h.preferredCountries = [CountryISO.UnitedStates, CountryISO.Germany];
+      });
+
+      const toggle = getToggle();
+      expect(toggle.getAttribute('role')).toBe('combobox');
+      expect(toggle.getAttribute('aria-haspopup')).toBe('listbox');
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(toggle.getAttribute('aria-controls')).toBeNull();
+      expect(toggle.getAttribute('tabindex')).toBe('0');
+
+      openDropdown();
+
+      const listbox: HTMLElement = fixture.nativeElement.querySelector('ul.iti__country-list');
+      expect(getFlagContainer().classList.contains('open')).toBeTrue();
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect(toggle.getAttribute('aria-controls')).toBe(listbox.id);
+      expect(listbox.getAttribute('role')).toBe('listbox');
+      expect(fixture.nativeElement.querySelectorAll('li[role="option"]').length).toBeGreaterThan(2);
+      expect(fixture.nativeElement.querySelector('.iti__divider')?.getAttribute('role')).toBe('separator');
+    }));
+
+    it('opens on Enter, Space, ArrowDown, and ArrowUp', fakeAsync(() => {
+      setup((h) => {
+        h.onlyCountries = [CountryISO.France, CountryISO.Germany, CountryISO.UnitedStates];
+        h.selectedCountryISO = CountryISO.Germany;
+      });
+
+      dispatchKey(getToggle(), 'Enter');
+      expect(getDropdownContent()).toBeTruthy();
+      expect(getToggle().getAttribute('aria-activedescendant')).toBe('iti-0__item-de');
+
+      dispatchKey(getToggle(), 'Escape');
+      expect(getDropdownContent()).toBeNull();
+
+      dispatchKey(getToggle(), ' ');
+      expect(getDropdownContent()).toBeTruthy();
+
+      dispatchKey(getToggle(), 'Escape');
+      expect(getDropdownContent()).toBeNull();
+
+      dispatchKey(getToggle(), 'ArrowDown');
+      expect(getDropdownContent()).toBeTruthy();
+      expect(getToggle().getAttribute('aria-activedescendant')).toBe('iti-0__item-fr');
+
+      dispatchKey(getToggle(), 'Escape');
+      expect(getDropdownContent()).toBeNull();
+
+      dispatchKey(getToggle(), 'ArrowUp');
+      expect(getDropdownContent()).toBeTruthy();
+      expect(getToggle().getAttribute('aria-activedescendant')).toBe('iti-0__item-us');
+    }));
+
+    it('navigates options with ArrowDown, ArrowUp, Home, End, and type-ahead, and selects on Enter', fakeAsync(() => {
+      setup((h) => {
+        h.onlyCountries = [CountryISO.France, CountryISO.Germany, CountryISO.Japan, CountryISO.UnitedStates];
+        h.selectedCountryISO = CountryISO.France;
+        h.searchCountryFlag = false;
+      });
+
+      const toggle = getToggle();
+      dispatchKey(toggle, 'ArrowDown');
+      expect(toggle.getAttribute('aria-activedescendant')).toBe('iti-0__item-fr');
+
+      dispatchKey(toggle, 'ArrowDown');
+      expect(toggle.getAttribute('aria-activedescendant')).toBe('iti-0__item-de');
+      expect(fixture.nativeElement.querySelector('#iti-0__item-de')?.getAttribute('data-active')).toBe('true');
+
+      dispatchKey(toggle, 'End');
+      expect(toggle.getAttribute('aria-activedescendant')).toBe('iti-0__item-us');
+
+      dispatchKey(toggle, 'Home');
+      expect(toggle.getAttribute('aria-activedescendant')).toBe('iti-0__item-fr');
+
+      dispatchKey(toggle, 'ArrowUp');
+      expect(toggle.getAttribute('aria-activedescendant')).toBe('iti-0__item-us');
+
+      // Type-ahead to Japan
+      dispatchKey(toggle, 'j');
+      expect(toggle.getAttribute('aria-activedescendant')).toBe('iti-0__item-jp');
+
+      const focusSpy = spyOn(getTelInput(), 'focus');
+      dispatchKey(toggle, 'Enter');
+
+      expect(getDropdownContent()).toBeNull();
+      expect(component.selectedCountry.iso2).toBe(CountryISO.Japan);
+      expect(focusSpy).toHaveBeenCalled();
+
+      tick(600);
+    }));
+
+    it('closes on Escape and returns focus to the toggle', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+      });
+
+      openDropdown();
+      expect(getDropdownContent()).toBeTruthy();
+
+      const toggleFocusSpy = spyOn(getToggle(), 'focus');
+      dispatchKey(getToggle(), 'Escape');
+
+      expect(getDropdownContent()).toBeNull();
+      expect(getFlagContainer().classList.contains('open')).toBeFalse();
+      expect(toggleFocusSpy).toHaveBeenCalled();
+    }));
+
+    it('closes when clicking outside the flag container', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+      });
+
+      openDropdown();
+      expect(getDropdownContent()).toBeTruthy();
+
+      document.body.click();
+      fixture.detectChanges();
+      tick(10);
+      fixture.detectChanges();
+
+      expect(getDropdownContent()).toBeNull();
+      expect(getFlagContainer().classList.contains('open')).toBeFalse();
+    }));
+
+    it('keeps focus in search box and moves aria-activedescendant on arrows when searchCountryFlag is true', fakeAsync(() => {
+      setup((h) => {
+        h.onlyCountries = [CountryISO.France, CountryISO.Germany, CountryISO.Japan, CountryISO.UnitedStates];
+        h.selectedCountryISO = CountryISO.France;
+        h.searchCountryFlag = true;
+        h.searchCountryField = [SearchCountryField.All];
+      });
+
+      openDropdown();
+
+      const searchInput: HTMLInputElement = fixture.nativeElement.querySelector('#country-search-box');
+      expect(searchInput).toBeTruthy();
+      expect(document.activeElement).toBe(searchInput);
+      expect(searchInput.getAttribute('role')).toBe('combobox');
+      expect(searchInput.getAttribute('aria-expanded')).toBe('true');
+      expect(searchInput.getAttribute('aria-activedescendant')).toBe('iti-0__item-fr');
+
+      dispatchKey(searchInput, 'ArrowDown');
+      expect(document.activeElement).toBe(searchInput);
+      expect(searchInput.getAttribute('aria-activedescendant')).toBe('iti-0__item-de');
+
+      dispatchKey(searchInput, 'ArrowDown');
+      expect(document.activeElement).toBe(searchInput);
+      expect(searchInput.getAttribute('aria-activedescendant')).toBe('iti-0__item-jp');
+
+      const focusSpy = spyOn(getTelInput(), 'focus');
+      dispatchKey(searchInput, 'Enter');
+
+      expect(getDropdownContent()).toBeNull();
+      expect(component.selectedCountry.iso2).toBe(CountryISO.Japan);
+      expect(focusSpy).toHaveBeenCalled();
+    }));
+
+    it('returns focus to toggle on Escape from the search box', fakeAsync(() => {
+      setup((h) => {
+        h.searchCountryFlag = true;
+      });
+
+      openDropdown();
+      const searchInput: HTMLInputElement = fixture.nativeElement.querySelector('#country-search-box');
+      const toggleFocusSpy = spyOn(getToggle(), 'focus');
+
+      dispatchKey(searchInput, 'Escape');
+
+      expect(getDropdownContent()).toBeNull();
+      expect(toggleFocusSpy).toHaveBeenCalled();
+    }));
+
+    it('prevents keyboard opening when disabled', fakeAsync(() => {
+      setup();
+      host.form.controls.phone.disable();
+      fixture.detectChanges();
+      tick(10);
+      fixture.detectChanges();
+
+      const toggle = getToggle();
+      expect(toggle.getAttribute('tabindex')).toBe('-1');
+      expect(toggle.getAttribute('aria-disabled')).toBe('true');
+
+      for (const key of ['Enter', ' ', 'ArrowDown', 'ArrowUp']) {
+        dispatchKey(toggle, key);
+        expect(getDropdownContent()).toBeNull();
+      }
+    }));
+  });
 });
