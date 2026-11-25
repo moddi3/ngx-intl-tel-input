@@ -17,7 +17,6 @@ export const phoneNumberValidator = (control: any) => {
   const el: HTMLElement = control.nativeElement as HTMLElement;
   const inputBox: HTMLInputElement | any = el ? el.querySelector('input[type="tel"]') : undefined;
   if (inputBox) {
-    const id = inputBox.id;
     const isCheckValidation = inputBox.getAttribute('validation');
     if (isCheckValidation === 'true') {
       const isRequired = control.errors && control.errors.required === true;

@@ -1,4 +1,4 @@
-import { isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser, NgClass } from '@angular/common';
 import {
   afterRenderEffect,
   Component,
@@ -20,7 +20,8 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { NG_VALIDATORS, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { FormsModule, NG_VALIDATORS, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { Combobox, ComboboxInput } from '@angular/aria/combobox';
 import { Listbox, Option } from '@angular/aria/listbox';
 import * as lpn from 'google-libphonenumber';
 
@@ -53,6 +54,7 @@ const SEARCH_NAVIGATION_KEYS = new Set([
   selector: 'ngx-intl-tel-input',
   templateUrl: './ngx-intl-tel-input.component.html',
   styleUrls: ['./ngx-intl-tel-input.component.css'],
+  imports: [NgClass, FormsModule, Combobox, ComboboxInput, Listbox, Option],
   providers: [
     CountryCode,
     {
@@ -67,7 +69,6 @@ const SEARCH_NAVIGATION_KEYS = new Set([
       multi: true,
     },
   ],
-  standalone: false,
 })
 export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
   @Input() value: string | undefined = '';
@@ -110,7 +111,6 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
   // Has to be 'any' to prevent a need to install @types/google-libphonenumber by the package user...
   phoneUtil: any = lpn.PhoneNumberUtil.getInstance();
   disabled = false;
-  errors: Array<any> = ['Phone number is required.'];
   countrySearchText = '';
 
   readonly listboxId = `iti-country-listbox-${nextInstanceId++}`;
@@ -134,6 +134,7 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
     return active ? active.id() : null;
   });
 
+  private readonly countryCodeData = inject(CountryCode);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly renderer = inject(Renderer2);
   private removeDocumentClickListener: (() => void) | null = null;
@@ -143,7 +144,7 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges, OnDestroy {
   onTouched = () => {};
   propagateChange = (_: ChangeData) => {};
 
-  constructor(private countryCodeData: CountryCode) {
+  constructor() {
     afterRenderEffect(() => {
       if (!this.isOpen() || this.pendingOpenNav === null) {
         return;

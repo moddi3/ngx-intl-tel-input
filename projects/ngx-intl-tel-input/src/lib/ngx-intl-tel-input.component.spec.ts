@@ -1,7 +1,6 @@
-import { Component, provideZoneChangeDetection, ViewChild } from '@angular/core';
+import { Component, PLATFORM_ID, provideZoneChangeDetection, ViewChild } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick, waitForAsync } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
 import { CountryISO } from './enums/country-iso.enum';
 import { PhoneNumberFormat } from './enums/phone-number-format.enum';
@@ -121,7 +120,7 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [TestHostComponent],
-      imports: [BrowserAnimationsModule, FormsModule, ReactiveFormsModule, NgxIntlTelInputModule],
+      imports: [FormsModule, ReactiveFormsModule, NgxIntlTelInputModule],
       providers: [provideZoneChangeDetection()],
     }).compileComponents();
   }));
@@ -755,5 +754,42 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
         expect(getDropdownContent()).toBeNull();
       }
     }));
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [NgxIntlTelInputComponent],
+  template: `<ngx-intl-tel-input [selectedCountryISO]="iso"></ngx-intl-tel-input>`,
+})
+class StandaloneHostComponent {
+  iso = CountryISO.Germany;
+}
+
+describe('NgxIntlTelInputComponent (standalone & SSR)', () => {
+  it('can be imported directly as a standalone component', async () => {
+    await TestBed.configureTestingModule({
+      imports: [StandaloneHostComponent],
+      providers: [provideZoneChangeDetection()],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(StandaloneHostComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.iti__selected-flag')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.iti__dropdown-content')).toBeNull();
+  });
+
+  it('renders no popup on server platform without touching document listeners', async () => {
+    await TestBed.configureTestingModule({
+      imports: [StandaloneHostComponent],
+      providers: [provideZoneChangeDetection(), { provide: PLATFORM_ID, useValue: 'server' }],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(StandaloneHostComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.iti__dropdown-content')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.iti__flag-container')?.classList.contains('open')).toBeFalse();
   });
 });
