@@ -2,10 +2,10 @@
 	"name": "@moddi3/ngx-intl-tel-input",
 	"version": "3.3.7",
 	"peerDependencies": {
-		"@angular/aria": "^21.0.0 || ^22.0.0",
-		"@angular/common": "^21.0.0 || ^22.0.0",
-		"@angular/core": "^21.0.0 || ^22.0.0",
-		"@angular/forms": "^21.0.0 || ^22.0.0",
+		"@angular/aria": "~21.2.0",
+		"@angular/common": "^21.0.0",
+		"@angular/core": "^21.0.0",
+		"@angular/forms": "^21.0.0",
 		"google-libphonenumber": "^3.2.33",
 		"intl-tel-input": "^19.0.0"
 	},
