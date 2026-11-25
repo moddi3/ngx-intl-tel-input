@@ -1,24 +1,557 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { Component, ViewChild } from '@angular/core';
+import { ComponentFixture, fakeAsync, TestBed, tick, waitForAsync } from '@angular/core/testing';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
+import { CountryISO } from './enums/country-iso.enum';
+import { PhoneNumberFormat } from './enums/phone-number-format.enum';
+import { SearchCountryField } from './enums/search-country-field.enum';
+import { ChangeData } from './interfaces/change-data';
+import { Country } from './model/country.model';
 import { NgxIntlTelInputComponent } from './ngx-intl-tel-input.component';
+import { NgxIntlTelInputModule } from './ngx-intl-tel-input.module';
 
-describe('NgxIntlTelInputComponent', () => {
+@Component({
+  template: `
+    <form [formGroup]="form">
+      <ngx-intl-tel-input
+        formControlName="phone"
+        [preferredCountries]="preferredCountries"
+        [onlyCountries]="onlyCountries"
+        [excludeCountries]="excludeCountries"
+        [selectedCountryISO]="selectedCountryISO"
+        [selectFirstCountry]="selectFirstCountry"
+        [separateDialCode]="separateDialCode"
+        [numberFormat]="numberFormat"
+        [enableAutoCountrySelect]="enableAutoCountrySelect"
+        [enablePlaceholder]="enablePlaceholder"
+        [customPlaceholder]="customPlaceholder"
+        [searchCountryFlag]="searchCountryFlag"
+        [searchCountryField]="searchCountryField"
+        [searchCountryPlaceholder]="searchCountryPlaceholder"
+        [phoneValidation]="phoneValidation"
+        [cssClass]="cssClass"
+        [inputId]="inputId"
+        [maxLength]="maxLength"
+        (countryChange)="onCountryChange($event)"
+      ></ngx-intl-tel-input>
+    </form>
+  `,
+})
+class TestHostComponent {
+  @ViewChild(NgxIntlTelInputComponent) telInput!: NgxIntlTelInputComponent;
+
+  form = new FormGroup({
+    phone: new FormControl<any>(null),
+  });
+
+  preferredCountries: string[] = [];
+  onlyCountries: string[] = [];
+  excludeCountries: CountryISO[] = [];
+  selectedCountryISO!: CountryISO;
+  selectFirstCountry = true;
+  separateDialCode = false;
+  numberFormat: PhoneNumberFormat = PhoneNumberFormat.International;
+  enableAutoCountrySelect = true;
+  enablePlaceholder = true;
+  customPlaceholder!: string;
+  searchCountryFlag = false;
+  searchCountryField: SearchCountryField[] = [SearchCountryField.All];
+  searchCountryPlaceholder = 'Search Country';
+  phoneValidation = true;
+  cssClass = 'form-control';
+  inputId = 'phone';
+  maxLength!: number;
+
+  countryChanges: Country[] = [];
+
+  onCountryChange(country: Country): void {
+    this.countryChanges.push(country);
+  }
+}
+
+describe('NgxIntlTelInputComponent (characterization)', () => {
+  let fixture: ComponentFixture<TestHostComponent>;
+  let host: TestHostComponent;
   let component: NgxIntlTelInputComponent;
-  let fixture: ComponentFixture<NgxIntlTelInputComponent>;
 
-  beforeEach(async(() => {
+  function setup(configure?: (h: TestHostComponent) => void): void {
+    fixture = TestBed.createComponent(TestHostComponent);
+    host = fixture.componentInstance;
+    if (configure) {
+      configure(host);
+    }
+    fixture.detectChanges();
+    tick(10);
+    fixture.detectChanges();
+    component = host.telInput;
+  }
+
+  function getTelInput(): HTMLInputElement {
+    return fixture.nativeElement.querySelector('input[type="tel"]');
+  }
+
+  function getToggle(): HTMLElement {
+    return fixture.nativeElement.querySelector('.iti__selected-flag');
+  }
+
+  function getFlagContainer(): HTMLElement {
+    return fixture.nativeElement.querySelector('.iti__flag-container');
+  }
+
+  function getDropdownContent(): HTMLElement | null {
+    return fixture.nativeElement.querySelector('.iti__dropdown-content');
+  }
+
+  function openDropdown(): void {
+    getToggle().click();
+    fixture.detectChanges();
+    tick(10);
+    fixture.detectChanges();
+  }
+
+  function typePhone(value: string): void {
+    const input = getTelInput();
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [NgxIntlTelInputComponent],
+      declarations: [TestHostComponent],
+      imports: [BrowserAnimationsModule, FormsModule, ReactiveFormsModule, NgxIntlTelInputModule],
     }).compileComponents();
   }));
 
-  beforeEach(() => {
-    fixture = TestBed.createComponent(NgxIntlTelInputComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
+  it('should create with default inputs and DOM structure', fakeAsync(() => {
+    setup();
+
+    expect(component).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.iti.iti--allow-dropdown')).toBeTruthy();
+    expect(getFlagContainer()).toBeTruthy();
+    expect(getToggle()).toBeTruthy();
+    expect(getTelInput().classList.contains('iti__tel-input')).toBeTrue();
+    expect(getTelInput().classList.contains('form-control')).toBeTrue();
+    expect(getTelInput().id).toBe('phone');
+    expect(getDropdownContent()).toBeNull();
+    expect(getFlagContainer().classList.contains('open')).toBeFalse();
+  }));
+
+  describe('typing a number and ChangeData', () => {
+    it('emits full ChangeData for a valid national number in selected country', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+      });
+
+      typePhone('2015550123');
+
+      const value: ChangeData = host.form.controls.phone.value;
+      expect(value).toEqual({
+        number: '2015550123',
+        internationalNumber: '+1 201-555-0123',
+        nationalNumber: '(201) 555-0123',
+        e164Number: '+12015550123',
+        countryCode: 'US',
+        dialCode: '+1',
+      });
+    }));
+
+    it('emits null when the phone input is cleared', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+      });
+
+      typePhone('2015550123');
+      expect(host.form.controls.phone.value).not.toBeNull();
+
+      typePhone('');
+      expect(host.form.controls.phone.value).toBeNull();
+    }));
+
+    it('auto-selects country from international dial code and area code when enableAutoCountrySelect is true', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.Germany;
+        h.enableAutoCountrySelect = true;
+      });
+
+      typePhone('+1 416 555 0123');
+
+      expect(component.selectedCountry.iso2).toBe(CountryISO.Canada);
+      const value: ChangeData = host.form.controls.phone.value;
+      expect(value.countryCode).toBe('CA');
+      expect(value.dialCode).toBe('+1');
+      expect(value.e164Number).toBe('+14165550123');
+    }));
+
+    it('does not auto-switch country when enableAutoCountrySelect is false', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.Germany;
+        h.enableAutoCountrySelect = false;
+      });
+
+      typePhone('+44 7400 123456');
+
+      expect(component.selectedCountry.iso2).toBe(CountryISO.Germany);
+      const value: ChangeData = host.form.controls.phone.value;
+      expect(value.countryCode).toBe('DE');
+      expect(value.dialCode).toBe('+49');
+    }));
+
+    it('emits ChangeData with empty formatted strings for unparseable text', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+      });
+
+      typePhone('abc');
+
+      expect(host.form.controls.phone.value).toEqual({
+        number: 'abc',
+        internationalNumber: '',
+        nationalNumber: '',
+        e164Number: '',
+        countryCode: 'US',
+        dialCode: '+1',
+      });
+    }));
+
+    it('restores ChangeData passed via writeValue after 1ms timeout', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.Germany;
+      });
+
+      const persisted: ChangeData = {
+        number: '+44 7400 123456',
+        internationalNumber: '+44 7400 123456',
+        nationalNumber: '07400 123456',
+        e164Number: '+447400123456',
+        countryCode: 'GB',
+        dialCode: '+44',
+      };
+      host.form.controls.phone.setValue(persisted);
+      expect(component.phoneNumber).toBe(persisted as any);
+
+      tick(1);
+      fixture.detectChanges();
+
+      expect(component.phoneNumber).toBe('+44 7400 123456');
+      expect(component.selectedCountry.iso2).toBe(CountryISO.UnitedKingdom);
+      expect(host.form.controls.phone.value.e164Number).toBe('+447400123456');
+    }));
+
+    it('marks control touched on tel input blur', fakeAsync(() => {
+      setup();
+      expect(host.form.controls.phone.touched).toBeFalse();
+
+      getTelInput().dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+
+      expect(host.form.controls.phone.touched).toBeTrue();
+    }));
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  describe('selecting a country and countryChange', () => {
+    it('emits countryChange on init when selectFirstCountry is true and on selection', fakeAsync(() => {
+      setup((h) => {
+        h.preferredCountries = [CountryISO.UnitedKingdom, CountryISO.UnitedStates];
+      });
+
+      expect(host.countryChanges.length).toBe(1);
+      expect(host.countryChanges[0].iso2).toBe(CountryISO.UnitedKingdom);
+
+      openDropdown();
+
+      expect(getFlagContainer().classList.contains('open') || getFlagContainer().classList.contains('show')).toBeTrue();
+      expect(getDropdownContent()).toBeTruthy();
+
+      const deItem: HTMLElement = fixture.nativeElement.querySelector('#iti-0__item-de');
+      expect(deItem).toBeTruthy();
+
+      const focusSpy = spyOn(getTelInput(), 'focus');
+      deItem.click();
+      fixture.detectChanges();
+      tick(10);
+      fixture.detectChanges();
+
+      expect(component.selectedCountry.iso2).toBe(CountryISO.Germany);
+      expect(host.countryChanges.length).toBe(2);
+      expect(host.countryChanges[1].iso2).toBe(CountryISO.Germany);
+      expect(focusSpy).toHaveBeenCalled();
+      expect(host.form.controls.phone.value).toBeNull();
+    }));
+
+    it('re-emits ChangeData when selecting a country while a phone number is entered', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+      });
+
+      typePhone('30123456');
+
+      const deCountry = component.allCountries.find((c) => c.iso2 === CountryISO.Germany)!;
+      component.onCountrySelect(deCountry, getTelInput());
+      fixture.detectChanges();
+
+      const value: ChangeData = host.form.controls.phone.value;
+      expect(value).toEqual({
+        number: '30123456',
+        internationalNumber: '+49 30 123456',
+        nationalNumber: '030 123456',
+        e164Number: '+4930123456',
+        countryCode: 'DE',
+        dialCode: '+49',
+      });
+    }));
+  });
+
+  describe('separateDialCode and numberFormat', () => {
+    it('adds separate-dial-code classes, shows .selected-dial-code, and strips dial code from number and placeholder', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.Germany;
+        h.separateDialCode = true;
+        h.numberFormat = PhoneNumberFormat.International;
+      });
+
+      const itiEl: HTMLElement = fixture.nativeElement.querySelector('.iti');
+      expect(itiEl.classList.contains('separate-dial-code')).toBeTrue();
+      expect(itiEl.classList.contains('iti-sdc-3')).toBeTrue();
+
+      const dialCodeEl: HTMLElement = fixture.nativeElement.querySelector('.selected-dial-code');
+      expect(dialCodeEl).toBeTruthy();
+      expect(dialCodeEl.textContent?.trim()).toBe('+49');
+
+      expect(component.resolvePlaceholder().startsWith('+49')).toBeFalse();
+
+      typePhone('30123456');
+      const value: ChangeData = host.form.controls.phone.value;
+      expect(value.number).toBe('30 123456');
+      expect(value.internationalNumber).toBe('+49 30 123456');
+      expect(value.dialCode).toBe('+49');
+    }));
+
+    it('formats placeholders according to numberFormat', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+        h.numberFormat = PhoneNumberFormat.National;
+      });
+      const nationalPlaceholder = component.resolvePlaceholder();
+
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+        h.numberFormat = PhoneNumberFormat.International;
+      });
+      const intlPlaceholder = component.resolvePlaceholder();
+
+      expect(nationalPlaceholder).toMatch(/^\(\d{3}\)/);
+      expect(intlPlaceholder).toMatch(/^\+1 /);
+    }));
+
+    it('uses customPlaceholder when provided', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+        h.customPlaceholder = 'Enter mobile';
+      });
+
+      expect(component.resolvePlaceholder()).toBe('Enter mobile');
+    }));
+  });
+
+  describe('preferredCountries, onlyCountries, excludeCountries, and selectedCountryISO', () => {
+    it('renders preferred countries and divider in the dropdown', fakeAsync(() => {
+      setup((h) => {
+        h.preferredCountries = [CountryISO.UnitedStates, CountryISO.Germany];
+      });
+
+      openDropdown();
+
+      const preferredItems = fixture.nativeElement.querySelectorAll('.iti__country.iti__preferred');
+      const divider = fixture.nativeElement.querySelector('.iti__divider');
+      expect(preferredItems.length).toBe(2);
+      expect(divider).toBeTruthy();
+    }));
+
+    it('updates preferredCountries on input change', fakeAsync(() => {
+      setup((h) => {
+        h.preferredCountries = [CountryISO.UnitedStates];
+      });
+      expect(component.preferredCountriesInDropDown.map((c) => c.iso2)).toEqual([CountryISO.UnitedStates]);
+
+      host.preferredCountries = [CountryISO.Canada, CountryISO.India];
+      fixture.detectChanges();
+
+      expect(component.preferredCountriesInDropDown.map((c) => c.iso2)).toEqual([
+        CountryISO.Canada,
+        CountryISO.India,
+      ]);
+    }));
+
+    it('restricts countries with onlyCountries', fakeAsync(() => {
+      setup((h) => {
+        h.onlyCountries = [CountryISO.Germany, CountryISO.France];
+      });
+
+      expect(component.allCountries.map((c) => c.iso2)).toEqual([CountryISO.France, CountryISO.Germany]);
+    }));
+
+    it('removes countries with excludeCountries from both allCountries and preferredCountries', fakeAsync(() => {
+      setup((h) => {
+        h.preferredCountries = [CountryISO.Russia, CountryISO.Ukraine];
+        h.excludeCountries = [CountryISO.Russia];
+      });
+
+      expect(component.allCountries.some((c) => c.iso2 === CountryISO.Russia)).toBeFalse();
+      expect(component.preferredCountriesInDropDown.map((c) => c.iso2)).toEqual([CountryISO.Ukraine]);
+    }));
+
+    it('updates selectedCountry when selectedCountryISO input changes', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+      });
+      expect(component.selectedCountry.iso2).toBe(CountryISO.UnitedStates);
+
+      host.selectedCountryISO = CountryISO.France;
+      fixture.detectChanges();
+
+      expect(component.selectedCountry.iso2).toBe(CountryISO.France);
+    }));
+
+    it('ignores selectedCountryISO if it is excluded', fakeAsync(() => {
+      setup((h) => {
+        h.excludeCountries = [CountryISO.Russia];
+        h.selectedCountryISO = CountryISO.Russia;
+      });
+
+      expect(component.selectedCountry.iso2).not.toBe(CountryISO.Russia);
+    }));
+  });
+
+  describe('disabled state', () => {
+    it('disables the input, adds .disabled on flag container, and prevents opening dropdown', fakeAsync(() => {
+      setup();
+
+      host.form.controls.phone.disable();
+      fixture.detectChanges();
+      tick(10);
+      fixture.detectChanges();
+
+      expect(component.disabled).toBeTrue();
+      expect(getTelInput().disabled).toBeTrue();
+      expect(getFlagContainer().classList.contains('disabled')).toBeTrue();
+
+      openDropdown();
+
+      expect(getDropdownContent()).toBeNull();
+      expect(getFlagContainer().classList.contains('open')).toBeFalse();
+
+      host.form.controls.phone.enable();
+      fixture.detectChanges();
+      tick(10);
+      fixture.detectChanges();
+
+      expect(component.disabled).toBeFalse();
+      expect(getTelInput().disabled).toBeFalse();
+      expect(getFlagContainer().classList.contains('disabled')).toBeFalse();
+    }));
+  });
+
+  describe('phoneNumberValidator', () => {
+    it('marks valid phone numbers as valid and invalid phone numbers with validatePhoneNumber error', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+        h.phoneValidation = true;
+      });
+
+      typePhone('2015550123');
+      expect(host.form.controls.phone.valid).toBeTrue();
+      expect(host.form.controls.phone.errors).toBeNull();
+      expect(getTelInput().validationMessage).toBe('');
+
+      typePhone('123');
+      expect(host.form.controls.phone.invalid).toBeTrue();
+      expect(host.form.controls.phone.errors).toEqual({ validatePhoneNumber: { valid: false } });
+      expect(getTelInput().validationMessage).toBe('Invalid field.');
+    }));
+
+    it('works together with Validators.required on empty and unparseable values', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+        h.phoneValidation = true;
+        h.form.controls.phone.setValidators([Validators.required]);
+      });
+
+      expect(host.form.controls.phone.errors).toEqual({ required: true });
+
+      typePhone('not-a-number');
+      expect(host.form.controls.phone.errors).toEqual({ validatePhoneNumber: { valid: false } });
+    }));
+
+    it('skips phone validation when phoneValidation is false', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.UnitedStates;
+        h.phoneValidation = false;
+      });
+
+      typePhone('123');
+      expect(host.form.controls.phone.valid).toBeTrue();
+      expect(host.form.controls.phone.errors).toBeNull();
+    }));
+  });
+
+  describe('search filtering', () => {
+    it('renders search box when searchCountryFlag is true and scrolls matched country into view', fakeAsync(() => {
+      setup((h) => {
+        h.searchCountryFlag = true;
+        h.searchCountryField = [SearchCountryField.All];
+      });
+
+      openDropdown();
+
+      const searchInput: HTMLInputElement = fixture.nativeElement.querySelector('#country-search-box');
+      expect(searchInput).toBeTruthy();
+
+      const germanyEl: HTMLElement = fixture.nativeElement.querySelector('#iti-0__item-de');
+      const scrollSpy = spyOn(germanyEl, 'scrollIntoView');
+
+      component.countrySearchText = 'Germ';
+      component.searchCountry();
+      fixture.detectChanges();
+
+      expect(scrollSpy).toHaveBeenCalled();
+    }));
+
+    it('searches by dialCode when SearchCountryField.DialCode is configured', fakeAsync(() => {
+      setup((h) => {
+        h.searchCountryFlag = true;
+        h.searchCountryField = [SearchCountryField.DialCode];
+      });
+
+      openDropdown();
+
+      const uaEl: HTMLElement = fixture.nativeElement.querySelector('#iti-0__item-ua');
+      const scrollSpy = spyOn(uaEl, 'scrollIntoView');
+
+      component.countrySearchText = '380';
+      component.searchCountry();
+      fixture.detectChanges();
+
+      expect(scrollSpy).toHaveBeenCalled();
+    }));
+
+    it('searches by iso2 when SearchCountryField.Iso2 is configured', fakeAsync(() => {
+      setup((h) => {
+        h.searchCountryFlag = true;
+        h.searchCountryField = [SearchCountryField.Iso2];
+      });
+
+      openDropdown();
+
+      const jpEl: HTMLElement = fixture.nativeElement.querySelector('#iti-0__item-jp');
+      const scrollSpy = spyOn(jpEl, 'scrollIntoView');
+
+      component.countrySearchText = 'jp';
+      component.searchCountry();
+      fixture.detectChanges();
+
+      expect(scrollSpy).toHaveBeenCalled();
+    }));
   });
 });
