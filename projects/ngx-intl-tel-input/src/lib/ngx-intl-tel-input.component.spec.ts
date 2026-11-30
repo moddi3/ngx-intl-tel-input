@@ -12,7 +12,7 @@ import { NgxIntlTelInputModule } from './ngx-intl-tel-input.module';
 
 @Component({
     template: `
-    <form [formGroup]="form">
+    <form [formGroup]="form" [style.padding-top.px]="offsetTop">
       <ngx-intl-tel-input
         formControlName="phone"
         [preferredCountries]="preferredCountries"
@@ -32,6 +32,7 @@ import { NgxIntlTelInputModule } from './ngx-intl-tel-input.module';
         [cssClass]="cssClass"
         [inputId]="inputId"
         [maxLength]="maxLength"
+        [dropdownPlacement]="dropdownPlacement"
         (countryChange)="onCountryChange($event)"
       ></ngx-intl-tel-input>
     </form>
@@ -63,6 +64,8 @@ class TestHostComponent {
   cssClass = 'form-control';
   inputId = 'phone';
   maxLength!: number;
+  dropdownPlacement: 'bottom' | 'top' = 'bottom';
+  offsetTop = 0;
 
   countryChanges: Country[] = [];
 
@@ -539,6 +542,80 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
       typePhone('123');
       expect(host.form.controls.phone.valid).toBeTrue();
       expect(host.form.controls.phone.errors).toBeNull();
+    }));
+  });
+
+  describe('dropdownPlacement', () => {
+    /** The lib tests load no intl-tel-input CSS, so the list gets a height that fits above an offset field. */
+    let style: HTMLStyleElement;
+
+    beforeEach(() => {
+      style = document.createElement('style');
+      style.textContent = '.iti__country-list { max-height: 100px; overflow-y: auto; }';
+      document.head.appendChild(style);
+    });
+
+    afterEach(() => style.remove());
+
+    function isAbove(): boolean {
+      return getDropdownContent()!.classList.contains('iti__dropdown--above');
+    }
+
+    it('opens below the field by default, even with room above', fakeAsync(() => {
+      setup((h) => {
+        h.searchCountryFlag = true;
+        h.offsetTop = 300;
+      });
+      openDropdown();
+      expect(isAbove()).toBeFalse();
+    }));
+
+    it('opens above the field with top when the list fits above it', fakeAsync(() => {
+      setup((h) => {
+        h.searchCountryFlag = true;
+        h.dropdownPlacement = 'top';
+        h.offsetTop = 300;
+      });
+      openDropdown();
+      expect(isAbove()).toBeTrue();
+      expect(getDropdownContent()!.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        getTelInput().getBoundingClientRect().top
+      );
+    }));
+
+    it('opens below the field with top when the list does not fit above it', fakeAsync(() => {
+      setup((h) => {
+        h.searchCountryFlag = true;
+        h.dropdownPlacement = 'top';
+      });
+      openDropdown();
+      expect(isAbove()).toBeFalse();
+    }));
+
+    it('picks the side again on every opening', fakeAsync(() => {
+      setup((h) => {
+        h.searchCountryFlag = true;
+        h.dropdownPlacement = 'top';
+        h.offsetTop = 300;
+      });
+      openDropdown();
+      expect(isAbove()).toBeTrue();
+
+      getToggle().click();
+      settle();
+      host.offsetTop = 0;
+      fixture.detectChanges();
+      openDropdown();
+      expect(isAbove()).toBeFalse();
+    }));
+
+    it('opens above the field without the search box too', fakeAsync(() => {
+      setup((h) => {
+        h.dropdownPlacement = 'top';
+        h.offsetTop = 300;
+      });
+      openDropdown();
+      expect(isAbove()).toBeTrue();
     }));
   });
 

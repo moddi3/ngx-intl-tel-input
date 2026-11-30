@@ -89,6 +89,8 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges {
   @Input() inputId = 'phone';
   @Input() separateDialCode = false;
   @Input() excludeCountries: Array<CountryISO> = [];
+  /** `top` opens the country list above the field when it fits there, and below it otherwise. */
+  @Input() dropdownPlacement: 'bottom' | 'top' = 'bottom';
   separateDialCodeClass: string;
 
   @Output() readonly countryChange = new EventEmitter<Country>();
@@ -114,6 +116,7 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges {
   countrySearchText = '';
 
   protected readonly isOpen = signal(false);
+  protected readonly dropdownAbove = signal(false);
   protected readonly dropdownId = `iti-country-dropdown-${nextInstanceId++}`;
   protected readonly listboxId = `${this.dropdownId}-list`;
   /** Rows of the open list and the listbox value; both are rebuilt on every open. */
@@ -128,6 +131,8 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges {
   private readonly toggleEl = viewChild<ElementRef<HTMLElement>>('toggleEl');
   private readonly flagContainerEl =
     viewChild.required<ElementRef<HTMLElement>>('flagContainer');
+  private readonly dropdownMenuEl = viewChild<ElementRef<HTMLElement>>('dropdownMenu');
+  private readonly countryListEl = viewChild<ElementRef<HTMLElement>>('countryList');
   private readonly searchInputEl =
     viewChild<ElementRef<HTMLInputElement>>('searchInput');
   private readonly focusableEl =
@@ -144,6 +149,21 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges {
       if (this.isOpen()) {
         this.searchInputEl()?.nativeElement.focus();
       }
+    });
+
+    // Aria renders the list a render pass after the dropdown, so the side is picked once the list is there and
+    // the dropdown has its full height. The list doesn't change size after that, so it never switches sides.
+    afterRenderEffect({
+      earlyRead: () => {
+        const menu = this.dropdownMenuEl()?.nativeElement;
+        if (this.dropdownPlacement !== 'top' || !menu || !this.countryListEl()) {
+          return false;
+        }
+        const { marginTop, marginBottom } = getComputedStyle(menu);
+        const height = menu.offsetHeight + parseFloat(marginTop) + parseFloat(marginBottom);
+        return this.flagContainerEl().nativeElement.getBoundingClientRect().top >= height;
+      },
+      write: (above) => this.dropdownAbove.set(above()),
     });
 
     // Keep the active option visible by scrolling the list only, never the page.

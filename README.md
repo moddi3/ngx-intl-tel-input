@@ -116,6 +116,7 @@ When `phoneValidation` is on and the number is not valid for the selected countr
 | `searchCountryField`       | `SearchCountryField[]` | `[SearchCountryField.All]`        | Country fields that the search box matches: `Name`, `Iso2`, `DialCode`, or `All`.                                                            |
 | `searchCountryPlaceholder` | `string`               | `'Search Country'`                | Placeholder and accessible name of the search box.                                                                                           |
 | `phoneValidation`          | `boolean`              | `true`                            | Validates the number for the selected country.                                                                                               |
+| `dropdownPlacement`        | `'bottom' \| 'top'`    | `'bottom'`                        | Side of the field that the country list opens on. `top` falls back to below the field when the list does not fit above it.                   |
 
 | Output          | Emits                                                                                                                         |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
