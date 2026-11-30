@@ -493,6 +493,43 @@ describe('NgxIntlTelInputComponent (characterization)', () => {
       expect(host.form.controls.phone.errors).toEqual({ validatePhoneNumber: { valid: false } });
     }));
 
+    it('validates the typed Ukrainian number, not the placeholder example', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.Ukraine;
+        h.separateDialCode = true;
+        h.phoneValidation = true;
+      });
+
+      expect(component.resolvePlaceholder()).toBe('31 123 4567');
+
+      typePhone('12');
+      expect(host.form.controls.phone.value.number).toBe('12');
+      expect(host.form.controls.phone.errors).toEqual({ validatePhoneNumber: { valid: false } });
+
+      typePhone('501234567');
+      expect(host.form.controls.phone.value.number).toBe('50 123 4567');
+      expect(host.form.controls.phone.value.e164Number).toBe('+380501234567');
+      expect(host.form.controls.phone.errors).toBeNull();
+    }));
+
+    it('re-validates against the country picked from the list', fakeAsync(() => {
+      setup((h) => {
+        h.selectedCountryISO = CountryISO.Germany;
+        h.separateDialCode = true;
+        h.phoneValidation = true;
+      });
+
+      typePhone('12');
+      expect(host.form.controls.phone.errors).toEqual({ validatePhoneNumber: { valid: false } });
+
+      const ua = component.allCountries.find((c) => c.iso2 === CountryISO.Ukraine)!;
+      component.onCountrySelect(ua, getTelInput());
+      fixture.detectChanges();
+
+      expect(host.form.controls.phone.value.countryCode).toBe('UA');
+      expect(host.form.controls.phone.errors).toEqual({ validatePhoneNumber: { valid: false } });
+    }));
+
     it('skips phone validation when phoneValidation is false', fakeAsync(() => {
       setup((h) => {
         h.selectedCountryISO = CountryISO.UnitedStates;

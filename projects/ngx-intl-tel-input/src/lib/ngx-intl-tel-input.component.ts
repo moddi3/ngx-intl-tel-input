@@ -497,9 +497,8 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges {
       placeholder = this.customPlaceholder;
     } else if (this.selectedCountry.placeHolder) {
       placeholder = this.selectedCountry.placeHolder;
-      if (this.separateDialCode) {
-        placeholder = this.removeDialCode(placeholder);
-      }
+      // Already formatted; re-parsing would regroup the hand-written UA example.
+      placeholder = this.stripDialCode(placeholder);
     }
     return placeholder;
   }
@@ -541,15 +540,18 @@ export class NgxIntlTelInputComponent implements OnInit, OnChanges {
    */
   private removeDialCode(phoneNumber: string): string {
     const number = this.getParsedNumber(phoneNumber, this.selectedCountry.iso2);
-    phoneNumber = this.phoneUtil.format(
-      number,
-      lpn.PhoneNumberFormat[this.numberFormat]
+    return this.stripDialCode(
+      this.phoneUtil.format(number, lpn.PhoneNumberFormat[this.numberFormat])
     );
-    if (this.selectedCountry.iso2 === 'ua') {
-      phoneNumber = '+380 31 123 4567';
-    }
+  }
+
+  /**
+   * Drops the leading "+<dial code> " from an already formatted number.
+   * @param phoneNumber string
+   */
+  private stripDialCode(phoneNumber: string): string {
     if (phoneNumber.startsWith('+') && this.separateDialCode) {
-      phoneNumber = phoneNumber.substr(phoneNumber.indexOf(' ') + 1);
+      return phoneNumber.substring(phoneNumber.indexOf(' ') + 1);
     }
     return phoneNumber;
   }
