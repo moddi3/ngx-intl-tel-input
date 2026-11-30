@@ -1,6 +1,10 @@
 {
 	"name": "@moddi3/ngx-intl-tel-input",
 	"version": "22.0.0",
+	"publishConfig": {
+		"access": "public",
+		"directory": "../../dist/ngx-intl-tel-input"
+	},
 	"peerDependencies": {
 		"@angular/aria": "~22.2.0",
 		"@angular/common": "^22.0.0",
@@ -11,7 +15,7 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/moddi3/ngx-intl-tel-input"
+		"url": "git+https://github.com/moddi3/ngx-intl-tel-input.git"
 	},
 	"author": {
 		"name": "webcat12345",

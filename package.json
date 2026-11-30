@@ -1,6 +1,7 @@
 {
   "name": "ngx-intl-tel-input-app",
   "version": "0.0.1",
+  "private": true,
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -13,10 +14,13 @@
     "build_lib": "ng build ngx-intl-tel-input",
     "copy-license": "cp ./LICENSE ./dist/ngx-intl-tel-input",
     "copy-readme": "cp ./README.md ./dist/ngx-intl-tel-input",
-    "copy-files": "npm run copy-license && npm run copy-readme",
-    "npm_pack": "npm run copy-files && cd dist/ngx-intl-tel-input && npm pack",
+    "copy-changelog": "cp ./projects/ngx-intl-tel-input/CHANGELOG.md ./dist/ngx-intl-tel-input",
+    "clean-manifest": "cd dist/ngx-intl-tel-input && npm pkg delete publishConfig.directory",
+    "copy-files": "npm run copy-license && npm run copy-readme && npm run copy-changelog && npm run clean-manifest",
+    "build_package": "npm run build_lib && npm run copy-files",
+    "npm_pack": "npm run copy-files && npm pack ./dist/ngx-intl-tel-input --pack-destination ./dist",
     "package": "npm run build_lib && npm run npm_pack",
-    "pub": "npm version patch --force && cd dist/ngx-intl-tel-input npm publish"
+    "changeset": "cd projects/ngx-intl-tel-input && changeset"
   },
   "dependencies": {
     "@angular/animations": "22.2.7",
@@ -41,6 +45,7 @@
     "@angular/cli": "22.2.8",
     "@angular/compiler-cli": "22.2.7",
     "@angular/language-service": "22.2.7",
+    "@changesets/cli": "3.1.0",
     "@types/google-libphonenumber": "^7.4.30",
     "@types/jasmine": "^5.1.4",
     "@types/node": "^20.11.5",
