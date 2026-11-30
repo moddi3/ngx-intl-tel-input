@@ -25,7 +25,9 @@
       </div>
       @if (isOpen()) {
         <div
+          #dropdownMenu
           class="dropdown-menu iti__dropdown-content"
+          [class.iti__dropdown--above]="dropdownAbove()"
           role="dialog"
           tabindex="-1"
           [id]="dropdownId"
@@ -146,7 +148,12 @@
       </ul>
     </ng-template>
     @if (menu) {
-      <div class="dropdown-menu iti__dropdown-content" (keydown.escape)="closeDropdown(true)">
+      <div
+        #dropdownMenu
+        class="dropdown-menu iti__dropdown-content"
+        [class.iti__dropdown--above]="dropdownAbove()"
+        (keydown.escape)="closeDropdown(true)"
+      >
         <ng-container [ngTemplateOutlet]="list" />
       </div>
     } @else {

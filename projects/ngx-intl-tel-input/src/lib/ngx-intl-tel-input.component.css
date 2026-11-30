@@ -50,6 +50,18 @@ li.iti__country[data-active='true'] {
 .search-container {
   position: relative;
 }
+/* dropdownPlacement 'top': above the field, with the search box at the bottom, next to the field. */
+.open > .dropdown-menu.iti__dropdown--above {
+  top: auto;
+  bottom: 100%;
+  margin: 0 0 2px;
+  display: flex;
+  flex-direction: column-reverse;
+}
+.iti__dropdown--above .search-container input {
+  border-bottom: none;
+  border-top: 1px solid #ccc;
+}
 .search-container input {
   width: 100%;
   border: none;
