@@ -1,6 +1,6 @@
 {
   "name": "@moddi3/ngx-intl-tel-input",
-  "version": "22.0.0",
+  "version": "22.1.0",
   "publishConfig": {
     "access": "public",
     "directory": "../../dist/ngx-intl-tel-input"
