@@ -1,154 +1,170 @@
-# International Telephone Input for Angular (NgxIntlTelInput)
+# @moddi3/ngx-intl-tel-input
 
-[![Build Status](https://github.com/webcat12345/ngx-intl-tel-input/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/webcat12345/ngx-intl-tel-input/actions/workflows/ci.yml)
-[![GitHub Pages](https://img.shields.io/badge/Demo-blue?logo=angular&label=Pages&color=7952B3)](https://webcat12345.github.io/ngx-intl-tel-input/demo/)
-[![license](https://img.shields.io/github/license/webcat12345/ngx-intl-tel-input)](https://github.com/webcat12345/ngx-intl-tel-input/blob/master/LICENSE)
-[![npm version](https://img.shields.io/npm/v/ngx-intl-tel-input)](https://badge.fury.io/js/ngx-intl-tel-input)
-[![npm](https://img.shields.io/npm/dm/ngx-intl-tel-input)](https://www.npmjs.com/package/ngx-intl-tel-input)
+[![CI](https://github.com/moddi3/ngx-intl-tel-input/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/moddi3/ngx-intl-tel-input/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/@moddi3/ngx-intl-tel-input)](https://www.npmjs.com/package/@moddi3/ngx-intl-tel-input)
+[![license](https://img.shields.io/github/license/moddi3/ngx-intl-tel-input)](LICENSE)
 
-[![All Contributors](https://img.shields.io/badge/all_contributors-23-orange.svg)](#contributors)
+An Angular form control for international phone numbers. It puts a country picker with flags next to a phone input, shows an example number for the selected country, and validates the number with [google-libphonenumber](https://github.com/ruimarinho/google-libphonenumber).
 
-An Angular package for entering and validating international telephone numbers. It adds a flag dropdown to any input, detects the user's country, displays a relevant placeholder and provides formatting/validation methods.
+![The phone input with the country list open](readme-assets/ngx-intl-tel-input.jpg)
 
-![alt](readme-assets/ngx-intl-tel-input.jpg)
+This package is a fork of [webcat12345/ngx-intl-tel-input](https://github.com/webcat12345/ngx-intl-tel-input). It differs from upstream in these ways:
 
-**Compatibility:**
+- The country list is an [Angular Aria](https://angular.dev/guide/aria/overview) combobox. The package does not depend on ngx-bootstrap.
+- The `excludeCountries` input hides countries from the list.
+- The placeholder for Ukraine is `+380 31 123 4567` instead of the libphonenumber example `+380 3112 34567`.
 
-Validation with [google-libphonenumber](https://github.com/ruimarinho/google-libphonenumber)
+## Compatibility
 
-| ngx-intl-tel-input | Angular        | ngx-bootstrap |
-| ------------------ | -------------- | ------------- |
-| 16.x.x             | >= 16.x.x      | >= 9.0.0      |
-| 3.x.x              | 9.x.x - 15.x.x | >= 6.0.0      |
-| 2.x.x              | 8.x.x - 9.1.x  | 5.6.x         |
+| `@moddi3/ngx-intl-tel-input` | Angular        | Country list built on       |
+| ---------------------------- | -------------- | --------------------------- |
+| 22.x                         | 22.x           | `@angular/aria` `~22.2.0`   |
+| 16.x                         | 16.x and later | `ngx-bootstrap` 9 and later |
+| 3.x                          | 9.x to 15.x    | `ngx-bootstrap` 6 and later |
 
-## Installation
+To upgrade from 16.x, read the 22.0.0 entry in the [changelog](projects/ngx-intl-tel-input/CHANGELOG.md).
 
-### Install Dependencies
+## Install
 
-`$ npm install intl-tel-input@19 --save`
+1. Install the package and its peer dependencies:
 
-`$ npm install google-libphonenumber --save`
+   ```sh
+   npm install @moddi3/ngx-intl-tel-input @angular/aria@~22.2.0 google-libphonenumber intl-tel-input@19
+   ```
 
-`$ ng add ngx-bootstrap`
+   `intl-tel-input` 17 also works. The package uses only its CSS and flag images.
 
-If you do not wish to use Bootstrap's global CSS, we now package the project with only the relevant
-bootstrap styling needed for the dropdown. As such, you can remove the bootstrap styling from `angular.json`.
+2. Add the `intl-tel-input` styles to the `styles` array of your build target in `angular.json`:
 
-Further, Angular CLI should tree-shake the rest of Ngx-Boostrap away if you don't utilize other dependencies from
-the bootstrap package. This should keep this dependency a lean feature-add
+   ```json
+   "styles": [
+   	"node_modules/intl-tel-input/build/css/intlTelInput.css",
+   	"src/styles.css"
+   ]
+   ```
 
-### Add Dependency Style
+   Without this file, the flags and the layout of the field do not render.
 
-Add _'intl-tel-input'_ style file:
+## Use
 
-`./node_modules/intl-tel-input/build/css/intlTelInput.css`
+Import `NgxIntlTelInputModule` in the component that renders the form:
 
-to **angular.json** styles array:
+```ts
+import { Component } from "@angular/core";
+import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
+import type { ChangeData } from "@moddi3/ngx-intl-tel-input";
+import { CountryISO, NgxIntlTelInputModule, SearchCountryField } from "@moddi3/ngx-intl-tel-input";
 
-```json
-
-"styles": [
-  "./node_modules/intl-tel-input/build/css/intlTelInput.css",
-  "src/styles.css"
-],
-
+@Component({
+  selector: "app-phone-form",
+  imports: [ReactiveFormsModule, NgxIntlTelInputModule],
+  template: `
+    <form [formGroup]="form">
+      <ngx-intl-tel-input formControlName="phone" [preferredCountries]="[CountryISO.UnitedStates, CountryISO.UnitedKingdom]" [selectedCountryISO]="CountryISO.Ukraine" [excludeCountries]="[CountryISO.Russia]" [searchCountryFlag]="true" [searchCountryField]="[SearchCountryField.Name, SearchCountryField.DialCode]" [separateDialCode]="true" />
+    </form>
+  `,
+})
+export class PhoneFormComponent {
+  protected readonly CountryISO = CountryISO;
+  protected readonly SearchCountryField = SearchCountryField;
+  protected readonly form = new FormGroup({ phone: new FormControl<ChangeData | null>(null) });
+}
 ```
 
-### Install This Library
+The module exports two standalone pieces. You can import them directly instead:
 
-`$ npm install @moddi3/ngx-intl-tel-input --save`
+- `NgxIntlTelInputComponent` renders `<ngx-intl-tel-input>`.
+- `NativeElementInjectorDirective` gives the phone validator access to the input element. It matches every `formControl`, `formControlName`, and `ngModel` in your template. Phone validation does not run without it.
 
-## Usage
+## Read the value
 
-### Import
+The control value is `null` while the input is empty. Otherwise it is a `ChangeData` object. For `2015550123` with the United States selected, the value is:
 
-Add `NgxIntlTelInputModule` to your module file:
-
-```javascript
-imports: [NgxIntlTelInputModule];
+```ts
+{
+	number: '2015550123',
+	internationalNumber: '+1 201-555-0123',
+	nationalNumber: '(201) 555-0123',
+	e164Number: '+12015550123',
+	countryCode: 'US',
+	dialCode: '+1',
+}
 ```
 
-## Example
+Store `e164Number`. It has no spaces or punctuation, so one phone number always gives the same string. With `separateDialCode`, `number` has no dial code and uses the `numberFormat` input.
 
-Refer to main app in this repository for working example.
+When `phoneValidation` is on and the number is not valid for the selected country, the control has the error `{ validatePhoneNumber: { valid: false } }`.
 
-Or this:
+## Inputs and outputs
 
-[Stackblitz Demo (Angular 8)](https://stackblitz.com/edit/ngx-intl-tel-input-demo-ng-8)
+| Input                      | Type                   | Default                           | Description                                                                                                                                  |
+| -------------------------- | ---------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cssClass`                 | `string`               | `'form-control'`                  | CSS class of the phone `<input>`.                                                                                                            |
+| `inputId`                  | `string`               | `'phone'`                         | `id` of the phone `<input>`.                                                                                                                 |
+| `maxLength`                | `number`               | none                              | `maxlength` of the phone `<input>`.                                                                                                          |
+| `selectedCountryISO`       | `CountryISO`           | none                              | Country that is selected on load.                                                                                                            |
+| `selectFirstCountry`       | `boolean`              | `true`                            | Selects the first preferred country, or the first country of the list when `preferredCountries` is empty. `selectedCountryISO` overrides it. |
+| `preferredCountries`       | `CountryISO[]`         | `[]`                              | Countries at the top of the list, above a divider.                                                                                           |
+| `onlyCountries`            | `CountryISO[]`         | `[]`                              | Shows only these countries.                                                                                                                  |
+| `excludeCountries`         | `CountryISO[]`         | `[]`                              | Hides these countries.                                                                                                                       |
+| `enableAutoCountrySelect`  | `boolean`              | `true`                            | Selects the country from the dial code that the user types. For example, `+1 416 555 0123` selects Canada.                                   |
+| `enablePlaceholder`        | `boolean`              | `true`                            | Shows an example number of the selected country as the placeholder.                                                                          |
+| `customPlaceholder`        | `string`               | none                              | Placeholder text that replaces the example number.                                                                                           |
+| `numberFormat`             | `PhoneNumberFormat`    | `PhoneNumberFormat.International` | Format of the example number. With `separateDialCode`, also the format of `number` in the value.                                             |
+| `separateDialCode`         | `boolean`              | `false`                           | Shows the dial code next to the flag, outside the input.                                                                                     |
+| `searchCountryFlag`        | `boolean`              | `false`                           | Adds a search box to the country list.                                                                                                       |
+| `searchCountryField`       | `SearchCountryField[]` | `[SearchCountryField.All]`        | Country fields that the search box matches: `Name`, `Iso2`, `DialCode`, or `All`.                                                            |
+| `searchCountryPlaceholder` | `string`               | `'Search Country'`                | Placeholder and accessible name of the search box.                                                                                           |
+| `phoneValidation`          | `boolean`              | `true`                            | Validates the number for the selected country.                                                                                               |
 
-[Stackblitz Demo (Angular 9)](https://stackblitz.com/edit/ngx-intl-tel-input-demo-ng-9)
+| Output          | Emits                                                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `countryChange` | The selected country, with `name`, `iso2`, and `dialCode`. It also emits on load when `selectFirstCountry` selects a country. |
 
-[Stackblitz Demo (Angular 10)](https://stackblitz.com/edit/ngx-intl-tel-input-demo-ng-10)
+## Keyboard and screen readers
 
-[Stackblitz Demo (Angular 11)](https://stackblitz.com/edit/ngx-intl-tel-input-demo-ng-11)
+With `searchCountryFlag`, the flag is a button that opens a dialog with the search box and the country list:
 
-[Stackblitz Demo (Angular 12)](https://stackblitz.com/edit/ngx-intl-tel-input-demo-ng-12)
+- <kbd>Enter</kbd>, <kbd>Space</kbd>, or <kbd>ArrowDown</kbd> on the flag opens the list and moves focus to the search box. The selected country is the active option.
+- Typing moves the active option to the first match. <kbd>ArrowUp</kbd> and <kbd>ArrowDown</kbd> move it through the list.
+- <kbd>Enter</kbd> selects the active country and moves focus to the phone input.
+- <kbd>Escape</kbd> closes the list and returns focus to the flag.
+- A click outside the list, or focus that leaves it, closes the list.
 
-```html
-<form #f="ngForm" [formGroup]="phoneForm">
-  <ngx-intl-tel-input [cssClass]="'custom'" [preferredCountries]="[CountryISO.UnitedStates, CountryISO.UnitedKingdom]" [enableAutoCountrySelect]="false" [enablePlaceholder]="true" [searchCountryFlag]="true" [searchCountryField]="[SearchCountryField.Iso2, SearchCountryField.Name]" [selectFirstCountry]="false" [selectedCountryISO]="CountryISO.India" [maxLength]="15" [phoneValidation]="true" [inputId]="my-input-id" name="phone" formControlName="phone" [excludeCountries]="[CountryISO.Russia]"></ngx-intl-tel-input>
-</form>
+Without `searchCountryFlag`, the flag is a [select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/).
+
+In both modes, focus stays on one element and the active country is announced through `aria-activedescendant`.
+
+## Develop
+
+| Command                          | What it does                                                                                                     |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `npm start`                      | Serves the demo app from `src/` at `http://localhost:4200`.                                                      |
+| `npx ng test ngx-intl-tel-input` | Runs the library tests in Chrome.                                                                                |
+| `npm run build_package`          | Builds the library into `dist/ngx-intl-tel-input` and copies `LICENSE`, `README.md`, and `CHANGELOG.md` into it. |
+| `npm run package`                | Builds the library and packs it into `dist/moddi3-ngx-intl-tel-input-<version>.tgz`.                             |
+
+To try a local build in your app, run `npm run package` here and install the tarball in your app:
+
+```sh
+npm install /path/to/ngx-intl-tel-input/dist/moddi3-ngx-intl-tel-input-<version>.tgz
 ```
 
-## Options
+## Release
 
-| Options                  | Type                     | Default                           | Description                                                                                                   |
-| ------------------------ | ------------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| cssClass                 | `string`                 | `control-form`                    | Bootstrap input css class or your own custom one.                                                             |
-| preferredCountries       | `<CountryISO>[]`         | `[]`                              | List of countries, which will appear at the top.                                                              |
-| onlyCountries            | `<CountryISO>[]`         | `[]`                              | List of manually selected countries, which will appear in the dropdown.                                       |
-| enableAutoCountrySelect  | `boolean`                | `true`                            | Toggle automatic country (flag) selection based on user input.                                                |
-| enablePlaceholder        | `boolean`                | `true`                            | Input placeholder text, which adapts to the country selected.                                                 |
-| customPlaceholder        | `string`                 | `None`                            | Custom string to be inserted as a placeholder.                                                                |
-| numberFormat             | `<PhoneNumberFormat>`    | `PhoneNumberFormat.International` | Custom string to be inserted as a placeholder.                                                                |
-| searchCountryFlag        | `boolean`                | `false`                           | Enables input search box for countries in the flag dropdown.                                                  |
-| searchCountryField       | `<SearchCountryField>[]` | `[SearchCountryField.All]`        | Customize which fields to search in, if `searchCountryFlag` is enabled. Use `SearchCountryField` helper enum. |
-| searchCountryPlaceholder | `string`                 | `'Search Country'`                | Placeholder value for `searchCountryField`                                                                    |
-| maxLength                | `number`                 | `None`                            | Add character limit.                                                                                          |
-| selectFirstCountry       | `boolean`                | `true`                            | Selects first country from `preferredCountries` if is set. If not then uses main list.                        |
-| phoneValidation          | `boolean`                | `true`                            | Disable phone validation.                                                                                     |
-| inputId                  | `string`                 | `phone`                           | Unique ID for `<input>` element.                                                                              |
-| selectedCountryISO       | `<CountryISO>`           | `None`                            | Set specific country on load.                                                                                 |
-| separateDialCode         | `boolean`                | `false`                           | Visually separate dialcode into the drop down element.                                                        |
-| countryChange            | `<Country>`              | `None`                            | Emits country value when the user selects a country from the dropdown.                                        |
-| excludeCountries         | `<CountryISO>[]`         | `[]`                              | List of exluded countries, that will not be displayed in the dropdown.                                        |
+[Changesets](https://changesets.dev) versions the package. The `Release` workflow (`.github/workflows/release.yml`) publishes it. The Changesets files are in `projects/ngx-intl-tel-input/.changeset/`, so run the CLI through the root `npm run changeset` script.
 
-## Supported Formats
+1. In the pull request that changes the library, run `npm run changeset`. Pick the bump and write the changelog line. Commit the new `.changeset/*.md` file with the change.
+2. After the merge to `master`, the workflow opens or updates the "chore(release): version package" pull request. That pull request bumps `projects/ngx-intl-tel-input/package.json` and adds the entries to `projects/ngx-intl-tel-input/CHANGELOG.md`.
+3. Merge the release pull request. The workflow tests and builds the library, publishes `dist/ngx-intl-tel-input` to npm with provenance, pushes the `vX.Y.Z` tag, and creates the GitHub release.
 
-Following formats are supported
+To see what the pending changesets will release, run `npm run changeset -- status`.
 
-- NATIONAL // Produces "044 668 18 00"
-- INTERNATIONAL // Produces "+41 44 668 18 00"
-- E164 // Produces "+41446681800"
-
-## Library Contributions
-
-- Fork repo.
-- Update `./projects/ngx-intl-tel-input`
-- Build / test library.
-- Update `./src/app` with new functionality.
-- Update README.md
-- Pull request.
-
-### Helpful commands
-
-- Build lib: `$ npm run build_lib`
-- Copy license and readme files: `$ npm run copy-files`
-- Create package: `$ npm run npm_pack`
-- Build lib and create package: `$ npm run package`
-
-### Use locally
-
-After building and creating package, you can use it locally too.
-
-In your project run:
-
-`$ npm install --save {{path to your local '*.tgz' package file}}`
+Do not run `npm publish` by hand. The workflow publishes through npm trusted publishing, and the package is the build output in `dist/ngx-intl-tel-input`, not the source folder.
 
 ## Contributors
 
-Thanks goes to these wonderful people ([emoji key](https://github.com/all-contributors/all-contributors#emoji-key)):
+The upstream project was built by these people ([emoji key](https://github.com/all-contributors/all-contributors#emoji-key)):
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
 <!-- prettier-ignore-start -->
