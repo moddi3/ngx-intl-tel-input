@@ -1,5 +1,12 @@
 # @moddi3/ngx-intl-tel-input
 
+## 22.1.0
+
+### Minor Changes
+
+- a36d601: Add the `dropdownPlacement` input. `top` opens the country list above the field when it fits there, with the search
+  box next to the field, and below the field otherwise.
+
 ## 22.0.0
 
 ### Major Changes
