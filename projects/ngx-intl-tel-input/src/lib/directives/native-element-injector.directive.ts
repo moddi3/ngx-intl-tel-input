@@ -1,4 +1,4 @@
-import { Directive, ElementRef, OnInit } from '@angular/core';
+import { Directive, ElementRef, inject, OnInit } from '@angular/core';
 import { NgControl } from '@angular/forms';
 
 /*
@@ -14,7 +14,9 @@ https://stackoverflow.com/a/54075119/1617590
   selector: '[ngModel], [formControl], [formControlName]',
 })
 export class NativeElementInjectorDirective implements OnInit {
-  constructor(private controlDir: NgControl, private host: ElementRef<HTMLFormElement>) {}
+  private readonly controlDir = inject(NgControl);
+  private readonly host = inject<ElementRef<HTMLFormElement>>(ElementRef);
+
   ngOnInit() {
     if (this.controlDir.control) {
       // @ts-ignore

@@ -1,54 +1,77 @@
 <div class="iti iti--allow-dropdown" [ngClass]="separateDialCodeClass">
   <div
+    #flagContainer
     class="iti__flag-container"
-    dropdown
-    [ngClass]="{ disabled: disabled }"
-    [isDisabled]="disabled"
+    [class.disabled]="disabled"
+    [class.open]="isOpen()"
+    (focusout)="onFlagContainerFocusOut($event)"
   >
-    <div class="iti__selected-flag dropdown-toggle" dropdownToggle>
-      <div class="iti__flag" [ngClass]="selectedCountry.flagClass || ''"></div>
-      <div *ngIf="separateDialCode" class="selected-dial-code">+{{ selectedCountry.dialCode }}</div>
-      <div class="iti__arrow"></div>
-    </div>
-    <div *dropdownMenu class="dropdown-menu iti__dropdown-content">
-      <div class="search-container" *ngIf="searchCountryFlag && searchCountryField">
-        <input
-          id="country-search-box"
-          [(ngModel)]="countrySearchText"
-          (keyup)="searchCountry()"
-          (click)="$event.stopPropagation()"
-          [placeholder]="searchCountryPlaceholder"
-          autofocus
-        />
+    @if (hasSearch) {
+      <!-- Search mode: a button opens a dialog whose search box is the only combobox. -->
+      <div
+        #toggleEl
+        class="iti__selected-flag dropdown-toggle"
+        role="button"
+        aria-haspopup="dialog"
+        [attr.tabindex]="disabled ? -1 : 0"
+        [attr.aria-expanded]="isOpen()"
+        [attr.aria-controls]="isOpen() ? dropdownId : null"
+        [attr.aria-disabled]="disabled || null"
+        [attr.aria-label]="toggleAriaLabel"
+        (click)="setOpen(!isOpen())"
+        (keydown)="onToggleKeydown($event)"
+      >
+        <ng-container [ngTemplateOutlet]="selectedFlag" />
       </div>
-      <ul class="iti__country-list" #countryList>
-        <li
-          class="iti__country iti__preferred"
-          *ngFor="let country of preferredCountriesInDropDown"
-          (click)="onCountrySelect(country, focusable)"
-          [id]="country.htmlId + '-preferred'"
+      @if (isOpen()) {
+        <div
+          class="dropdown-menu iti__dropdown-content"
+          role="dialog"
+          tabindex="-1"
+          [id]="dropdownId"
+          [attr.aria-label]="searchCountryPlaceholder"
+          (keydown.escape)="closeDropdown(true)"
         >
-          <div class="iti__flag-box">
-            <div class="iti__flag" [ngClass]="country.flagClass"></div>
+          <div class="search-container">
+            <input
+              #searchInput
+              #searchCombobox="ngCombobox"
+              id="country-search-box"
+              ngCombobox
+              alwaysExpanded
+              [value]="countrySearchText"
+              (valueChange)="onSearchChange($event)"
+              (keydown.escape)="closeDropdown(true)"
+              [placeholder]="searchCountryPlaceholder"
+              [attr.aria-label]="searchCountryPlaceholder"
+            />
           </div>
-          <span class="iti__country-name">{{ country.name }}</span>
-          <span class="iti__dial-code">+{{ country.dialCode }}</span>
-        </li>
-        <li class="iti__divider" *ngIf="preferredCountriesInDropDown?.length"></li>
-        <li
-          class="iti__country iti__standard"
-          *ngFor="let country of allCountries"
-          (click)="onCountrySelect(country, focusable)"
-          [id]="country.htmlId"
-        >
-          <div class="iti__flag-box">
-            <div class="iti__flag" [ngClass]="country.flagClass"></div>
-          </div>
-          <span class="iti__country-name">{{ country.name }}</span>
-          <span class="iti__dial-code">+{{ country.dialCode }}</span>
-        </li>
-      </ul>
-    </div>
+          <ng-container
+            [ngTemplateOutlet]="countryPopup"
+            [ngTemplateOutletContext]="{ $implicit: searchCombobox }"
+          />
+        </div>
+      }
+    } @else {
+      <!-- Select-only mode: the toggle is the combobox. -->
+      <div
+        #toggleEl
+        #toggleCombobox="ngCombobox"
+        class="iti__selected-flag dropdown-toggle"
+        ngCombobox
+        [disabled]="disabled"
+        [softDisabled]="false"
+        [expanded]="isOpen()"
+        (expandedChange)="setOpen($event)"
+        [attr.aria-label]="toggleAriaLabel"
+      >
+        <ng-container [ngTemplateOutlet]="selectedFlag" />
+      </div>
+      <ng-container
+        [ngTemplateOutlet]="countryPopup"
+        [ngTemplateOutletContext]="{ $implicit: toggleCombobox, menu: true }"
+      />
+    }
   </div>
   <input
     type="tel"
@@ -59,6 +82,7 @@
     (blur)="onTouched()"
     (keypress)="onInputKeyPress($event)"
     [(ngModel)]="phoneNumber"
+    [ngModelOptions]="{ standalone: true }"
     (ngModelChange)="onPhoneNumberChange()"
     [disabled]="disabled"
     [placeholder]="resolvePlaceholder()"
@@ -67,3 +91,66 @@
     #focusable
   />
 </div>
+
+<ng-template #selectedFlag>
+  <div class="iti__flag" [ngClass]="selectedCountry.flagClass || ''"></div>
+  @if (separateDialCode) {
+    <div class="selected-dial-code">+{{ selectedCountry.dialCode }}</div>
+  }
+  <div class="iti__arrow"></div>
+</ng-template>
+
+<!--
+  Aria renders the popup only while its combobox is expanded. Select-only mode wraps the list in the
+  dropdown menu here; in search mode the list already sits in the dropdown menu next to the search box.
+-->
+<ng-template #countryPopup let-combobox let-menu="menu">
+  <ng-template ngComboboxPopup [combobox]="combobox">
+    <ng-template #list>
+      <ul
+        #countryList
+        #listbox="ngListbox"
+        class="iti__country-list"
+        ngListbox
+        ngComboboxWidget
+        tabindex="-1"
+        focusMode="activedescendant"
+        selectionMode="explicit"
+        [id]="listboxId"
+        [(value)]="selectedOptionIds"
+        [activeDescendant]="listbox.activeDescendant()"
+        (click)="commitSelection()"
+        (keydown.enter)="commitSelection()"
+        (keydown.space)="commitSelection()"
+      >
+        @for (option of countryOptions; track option.id; let i = $index) {
+          @if (!option.preferred && i > 0 && countryOptions[i - 1].preferred) {
+            <li class="iti__divider" role="separator" aria-hidden="true"></li>
+          }
+          <li
+            class="iti__country"
+            [class.iti__preferred]="option.preferred"
+            [class.iti__standard]="!option.preferred"
+            ngOption
+            [value]="option.id"
+            [label]="option.country.name"
+            [id]="option.id"
+          >
+            <div class="iti__flag-box">
+              <div class="iti__flag" [ngClass]="option.country.flagClass"></div>
+            </div>
+            <span class="iti__country-name">{{ option.country.name }}</span>
+            <span class="iti__dial-code">+{{ option.country.dialCode }}</span>
+          </li>
+        }
+      </ul>
+    </ng-template>
+    @if (menu) {
+      <div class="dropdown-menu iti__dropdown-content" (keydown.escape)="closeDropdown(true)">
+        <ng-container [ngTemplateOutlet]="list" />
+      </div>
+    } @else {
+      <ng-container [ngTemplateOutlet]="list" />
+    }
+  </ng-template>
+</ng-template>
