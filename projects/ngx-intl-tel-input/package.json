@@ -1,50 +1,52 @@
 {
-	"name": "@moddi3/ngx-intl-tel-input",
-	"version": "22.0.0",
-	"publishConfig": {
-		"access": "public",
-		"directory": "../../dist/ngx-intl-tel-input"
-	},
-	"peerDependencies": {
-		"@angular/aria": "~22.2.0",
-		"@angular/common": "^22.0.0",
-		"@angular/core": "^22.0.0",
-		"@angular/forms": "^22.0.0",
-		"google-libphonenumber": "^3.2.33",
-		"intl-tel-input": "^17.0.0 || ^19.0.0"
-	},
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/moddi3/ngx-intl-tel-input.git"
-	},
-	"author": {
-		"name": "webcat12345",
-		"email": "webcat91@gmail.com"
-	},
-	"keywords": [
-		"angular",
-		"ng8",
-		"ng9",
-		"ng10",
-		"angular 8",
-		"angular 9",
-		"angular 10",
-		"angular 11",
-		"angular 12",
-		"angular 13",
-		"angular 14",
-		"angular 15",
+  "name": "@moddi3/ngx-intl-tel-input",
+  "version": "22.0.0",
+  "publishConfig": {
+    "access": "public",
+    "directory": "../../dist/ngx-intl-tel-input"
+  },
+  "exports": {
+    ".": "./src/public_api.ts"
+  },
+  "peerDependencies": {
+    "@angular/aria": "~22.2.0",
+    "@angular/common": "^22.0.0",
+    "@angular/core": "^22.0.0",
+    "@angular/forms": "^22.0.0",
+    "google-libphonenumber": "^3.2.33",
+    "intl-tel-input": "^17.0.0 || ^19.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moddi3/ngx-intl-tel-input.git"
+  },
+  "author": {
+    "name": "webcat12345",
+    "email": "webcat91@gmail.com"
+  },
+  "keywords": [
+    "angular",
+    "ng8",
+    "ng9",
+    "ng10",
+    "angular 8",
+    "angular 9",
+    "angular 10",
+    "angular 11",
+    "angular 12",
+    "angular 13",
+    "angular 14",
+    "angular 15",
     "angular 16",
-		"intl-tel-input",
-		"phone number",
-		"validation"
-	],
-	"license": "MIT",
-	"bugs": {
-		"url": "https://github.com/webcat12345/ngx-intl-tel-input/issues"
-	},
-	"devDependencies": {
-		"@types/google-libphonenumber": "^7.4.26"
-	},
-	"dependencies": {}
+    "intl-tel-input",
+    "phone number",
+    "validation"
+  ],
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/webcat12345/ngx-intl-tel-input/issues"
+  },
+  "devDependencies": {
+    "@types/google-libphonenumber": "^7.4.26"
+  }
 }

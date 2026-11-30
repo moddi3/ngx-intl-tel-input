@@ -17,9 +17,7 @@
               "base": "dist/ngx-intl-tel-input-app"
             },
             "index": "src/index.html",
-            "polyfills": [
-              "src/polyfills.ts"
-            ],
+            "polyfills": ["src/polyfills.ts"],
             "tsConfig": "src/tsconfig.app.json",
             "assets": ["src/favicon.ico", "src/assets"],
             "styles": [
@@ -97,15 +95,18 @@
     },
     "ngx-intl-tel-input": {
       "root": "projects/ngx-intl-tel-input",
-      "sourceRoot": "projects/ngx-intl-tel-input/src",
+      "sourceRoot": "projects/ngx-intl-tel-input",
       "projectType": "library",
       "prefix": "ngx",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "options": {
             "tsConfig": "projects/ngx-intl-tel-input/tsconfig.lib.json",
-            "project": "projects/ngx-intl-tel-input/ng-package.json"
+            "outputPath": "dist/ngx-intl-tel-input"
+          },
+          "configurations": {
+            "development": {}
           }
         },
         "test": {
